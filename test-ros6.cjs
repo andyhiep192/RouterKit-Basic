@@ -5,7 +5,7 @@ const script=['engine','art','review','platform','suite','app'].map(name=>{
  if(name==='app')js=js.replace('\nrender()\nfunction recoveryNote','\nfunction recoveryNote')
  return js
 }).join('\n')
-const api=vm.runInNewContext(script+'\n;({defaults,preset,build,validate,restore,clean,parseRsc,wan,vlan,net,supportedModel,modelList,labPackage,protection,canFast,device,wanPage,security,wireless,vpn,qos,ops,qrPage,labPage,productBanner,setState:v=>{s=v}})',
+const api=vm.runInNewContext(script+'\n;({defaults,preset,build,validate,restore,clean,parseRsc,wan,vlan,net,supportedModel,modelList,names,photo,labPackage,protection,canFast,device,wanPage,security,wireless,vpn,qos,ops,qrPage,labPage,productBanner,setState:v=>{s=v}})',
  {crypto,TextEncoder,structuredClone,btoa,atob,document:{querySelectorAll:()=>[],addEventListener(){},getElementById:()=>({addEventListener(){}})}})
 let n=0
 function check(name,fn){fn();n++;console.log('OK',name)}
@@ -16,7 +16,7 @@ function safeSyntax(s){const code=api.build(s);assert.match(code,/RouterOS 6\.49
 check('v6 supported models and default v7',()=>{
  assert.equal(api.defaults().ros,'7')
  const models=api.modelList('6').map(([m])=>m)
- assert.equal(models.join(','),'RB760iGS,RB750Gr3,RB4011,CCR2004')
+ assert.equal(models.join(','),'RB760iGS,RB750Gr3,RB3011,RB4011,CCR2004')
  for(const m of models)safeSyntax(v6(m))
  for(const m of ['RB5009','hAP ax²','hAP ax³'])invalid(api.defaults(m,'6'),/không tương thích/)
 })
@@ -122,5 +122,36 @@ check('UI restricts legacy controls and shows IPv6 confirmation',()=>{
  assert.doesNotMatch(api.qos(),/value="cake"/);assert.doesNotMatch(api.ops(),/data-p="botToken"/)
  assert.doesNotMatch(api.qrPage(),/qrMode/);assert.doesNotMatch(api.labPage(),/suite:labfile/)
  api.setState(api.defaults());assert.match(api.device(),/value="7" selected/);assert.match(api.wanPage(),/value="ecmp"/);assert.match(api.vpn(),/data-p="wg"/)
+})
+check('RB3011 has ten Gigabit Ethernet and one SFP, supports v6 and v7',()=>{
+ const expected=Array.from({length:10},(_,i)=>'ether'+(i+1)).concat('sfp1').join(',')
+ assert.equal(api.names('RB3011').join(','),expected)
+ for(const ros of ['6','7']){
+  assert.ok(api.supportedModel('RB3011',ros))
+  const s=api.defaults('RB3011',ros);s.ipv6Reviewed=true
+  assert.equal(Object.keys(s.roles).join(','),expected)
+  const code=api.build(s)
+  assert.match(code,/MikroTik RB3011UiAS-RM/)
+  assert.match(code,/interface=ether10 ingress-filtering=yes hw=no/)
+  assert.match(code,/interface=sfp1 ingress-filtering=yes hw=no/)
+  assert.doesNotMatch(code,/interface=sfp-sfpplus1|poe-out=/)
+  assert.ok(api.validate(s).warnings.some(x=>/RB3011.*CPU/.test(x.msg)))
+  s.wans[0].port='sfp1'
+  s.vlans.push(api.vlan());s.roles.ether2.type='trunk'
+  s.roles.ether6={type:'access',id:'88'}
+  const vlanCode=api.build(s)
+  assert.match(vlanCode,/add interface=sfp1 use-peer-dns=no/)
+  assert.match(vlanCode,/interface=ether6 ingress-filtering=yes hw=no pvid=88/)
+  assert.doesNotMatch(vlanCode,/bridge=bridge-lan interface=sfp1 /)
+  const imported=api.parseRsc('# model = RB3011UiAS-RM\n# dec/17/2026 by RouterOS '+(ros==='6'?'6.49.18':'7.20.8')+'\n/system identity\nset name=LAB','RB5009').state
+  assert.equal(imported.model,'RB3011');assert.equal(imported.ros,ros)
+  assert.equal(api.restore({format:'routerkit-3',project:s}).model,'RB3011')
+  api.setState(s)
+  assert.match(api.device(),/value="RB3011" selected/)
+  assert.match(api.device(),/RB3011.*PoE-out/)
+  assert.match(api.productBanner(),/choose:RB3011/)
+  assert.equal(api.photo('RB3011',0),'routers/rb30110.webp')
+  for(let i=0;i<2;i++)assert.ok(fs.readFileSync('dist/'+api.photo('RB3011',i)).subarray(8,12).equals(Buffer.from('WEBP')))
+ }
 })
 console.log(n+' RouterOS 6 compatibility checks passed (static generator and UI markup; not a live router test)')

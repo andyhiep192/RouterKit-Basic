@@ -9,3 +9,5 @@ Nguồn ảnh sản phẩm chính hãng trên mikrotik.com. Tên tệp được 
 - [C52iG-5HaxD2HaxD-TC](https://mikrotik.com/product/hap_ax2) — [ax20](https://cdn.mikrotik.com/web-assets/rb_images/2203_lg.webp) · [ax21](https://cdn.mikrotik.com/web-assets/rb_images/2204_lg.webp)
 - [C53UiG+5HPaxD2HPaxD](https://mikrotik.com/product/hap_ax3) — [ax30](https://cdn.mikrotik.com/web-assets/rb_images/2211_lg.webp) · [ax31](https://cdn.mikrotik.com/web-assets/rb_images/2213_lg.webp) · [ax32](https://cdn.mikrotik.com/web-assets/rb_images/2279_lg.webp)
 - [CCR2004-1G-12S+2XS](https://mikrotik.com/product/ccr2004_1g_12s_2xs) — [ccr0](https://cdn.mikrotik.com/web-assets/rb_images/1937_lg.webp) · [ccr1](https://cdn.mikrotik.com/web-assets/rb_images/1935_lg.webp) · [ccr2](https://cdn.mikrotik.com/web-assets/rb_images/1936_lg.webp)
+
+- [RB3011UiAS-RM](https://mikrotik.com/product/RB3011UiAS-RM) — [rb30110](https://cdn.mikrotik.com/web-assets/rb_images/1407_lg.webp) · [rb30111](https://cdn.mikrotik.com/web-assets/rb_images/1101_lg.webp)

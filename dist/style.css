@@ -213,3 +213,12 @@ nav{max-height:calc(100dvh - 82px);overflow:auto}
 }
 
 .version-note{font-size:.8rem;line-height:1.4;color:var(--muted);margin-top:10px;padding:8px 10px;border:1px solid var(--border);background:var(--bg);border-radius:8px}
+
+/* Keep five quick model picks readable on mobile and desktop. */
+.models.models-five{grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
+.models.models-five .pick img{width:100%;bottom:0}
+.models.models-five .pick strong{padding-inline:4px;white-space:nowrap}
+@media(max-width:740px){
+ .models.models-five{grid-template-columns:repeat(5,minmax(66px,1fr));overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:thin;padding-bottom:4px}
+ .models.models-five .pick{scroll-snap-align:start;min-width:0}
+}

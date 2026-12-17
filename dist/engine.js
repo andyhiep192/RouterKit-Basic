@@ -3,6 +3,7 @@ const devices={
  RB5009:{name:'RB5009UG+S+IN',eth:8,sfp:['sfp-sfpplus1'],fast:true},
  RB760iGS:{name:'hEX S (RB760iGS)',eth:5,sfp:['sfp1']},
  RB750Gr3:{name:'hEX (RB750Gr3)',eth:5,sfp:[]},
+ RB3011:{name:'RB3011UiAS-RM',eth:10,sfp:['sfp1']},
  RB4011:{name:'RB4011iGS+RM',eth:10,sfp:['sfp-sfpplus1']},
  'hAP ax²':{name:'hAP ax² (C52iG-5HaxD2HaxD-TC)',eth:5,sfp:[],wifi:true},
  'hAP ax³':{name:'hAP ax³ (C53UiG+5HPaxD2HPaxD)',eth:5,sfp:[],wifi:true,fast:true},
@@ -10,7 +11,7 @@ const devices={
 }
 // Explicit generation targets. RouterOS 6.49.x is the legacy IPv4 profile.
 const rosVersions={'7':'RouterOS 7.20+','6':'RouterOS 6.49.x'}
-const ros6Models=['RB760iGS','RB750Gr3','RB4011','CCR2004']
+const ros6Models=['RB760iGS','RB750Gr3','RB3011','RB4011','CCR2004']
 const is6=s=>s.ros==='6'
 const supportedModel=(model,ros)=>Object.hasOwn(devices,model)&&Object.hasOwn(rosVersions,ros)&&(ros!=='6'||ros6Models.includes(model))
 const modelList=ros=>Object.entries(devices).filter(([k])=>supportedModel(k,ros))
@@ -56,6 +57,7 @@ function validate(s){
  }
  const networks=[],lan=subnet(s.lan.ip),ps=names(s.model)
  legacyChecks(s,err,warn)
+ if(s.model==='RB3011')warn(0,'RB3011: ether1–5 và ether6–10 thuộc hai switch chip. Bridge VLAN filtering xử lý qua CPU (không hardware offload); kiểm tra tải thực tế. Ether10 có PoE-out, RouterKit không thay đổi chế độ PoE.')
  function checkNet(tab,x,label){
   const n=subnet(x)
   if(!n){err(tab,label+' cần địa chỉ IP thiết bị kèm tiền tố /8 đến /30.');return}
@@ -164,11 +166,12 @@ function build(s){
  else add('# Set a strong admin password manually before connecting WAN.')
  add('/interface list add name=WAN','/interface list add name=LAN','/interface list add name=MGMT','/interface bridge add name=bridge-lan vlan-filtering=no')
  head('LAN ports')
+ if(s.model==='RB3011')add('# RB3011: bridge VLAN filtering via CPU; no switch-chip VLAN offload.')
  for(const p of ps){
   const r=active(s,p)
   if(r==='wan'||r==='off')continue
   const options=r==='trunk'?' frame-types=admit-only-vlan-tagged':' pvid='+(r==='access'?s.roles[p].id:'1')+' frame-types=admit-only-untagged-and-priority-tagged'
-  add('/interface bridge port add bridge=bridge-lan interface='+p+' ingress-filtering=yes'+options)
+  add('/interface bridge port add bridge=bridge-lan interface='+p+' ingress-filtering=yes'+(s.model==='RB3011'?' hw=no':'')+options)
  }
  add('/interface list member add list=MGMT interface=bridge-lan')
  const radios=wirelessCommands(s,add)

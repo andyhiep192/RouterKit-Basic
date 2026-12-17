@@ -157,6 +157,6 @@ test('Gallery assets for each exact model',()=>{
    images++
   }
  }
- assert.equal(images,21)
+ assert.equal(images,23)
 })
 console.log('Total passed',count)

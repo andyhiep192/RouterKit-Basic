@@ -35,3 +35,10 @@
 - Chặn chức năng không tương thích hoặc chưa hỗ trợ v6: WireGuard/Back to Home, CAKE, ECMP, kiểm tra WAN đệ quy hai đích, LTE, WiFi/CAPsMAN legacy, VPN client theo VLAN, Telegram, lab tự động, tự khôi phục. Không thay đổi bộ sinh v7 ngoài các cập nhật chung giao diện/nhận diện phiên bản.
 - Nghiệm thu: 25/25 + 16/16 kiểm thử cũ, 17 trạng thái menu, 18 kiểm thử tương thích v6 (sinh lệnh tĩnh/giao diện); chưa chạy CHR 6.49.x hoặc router thật. Cần thử riêng trên thiết bị dự phòng trước khi đưa vào sử dụng. Không thay đổi dữ liệu trên router.
 - Bổ sung test-ros6.cjs, cập nhật README, gói ZIP ngoại tuyến và phiên bản cache 20261217-ros6a. Giữ tên RouterKit-OS7.zip để tương thích link tải cũ; bên trong chứa cả hai hồ sơ.
+
+## 17/12/2026 — Thêm MikroTik RB3011UiAS-RM
+- Người thực hiện: trợ lý cộng tác theo yêu cầu của Andy; chỉ cập nhật kho Public RouterKit-Basic. Không đụng kho riêng, xác thực hoặc Cấu hình nâng cao.
+- Thêm RB3011UiAS-RM cho hồ sơ 6.49.x và 7.20+, 10 cổng Ethernet Gigabit, 1 SFP (sfp1), không Wi-Fi tích hợp. Chọn nhanh trên banner và dropdown; thêm hai ảnh chính hãng dùng ngoại tuyến. Nhận diện khi đọc header .rsc, hỗ trợ dự án JSON.
+- Bridge VLAN filtering xử lý qua CPU do hai chip QCA8337; đặt hw=no cho cổng bridge của riêng RB3011, cảnh báo hiệu năng và PoE-out ether10. Không tự đổi PoE. Tham khảo tài liệu MikroTik trong README.
+- Kiểm tra sinh lệnh: bộ cũ 26 + 16 kiểm thử, 17 trạng thái menu, 19 kiểm thử tương thích v6/multi-version; thêm ca RB3011 gồm cổng, VLAN, SFP WAN, nhập .rsc/JSON, hình ảnh, cảnh báo, cả hai phiên bản. Chưa thử router RB3011 thật/CHR. Cần sao lưu và thử trên thiết bị dự phòng trước khi import.
+- Cập nhật gói ZIP và cache assets 20261217-rb3011.
