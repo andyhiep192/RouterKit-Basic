@@ -1,0 +1,8 @@
+#!/bin/sh
+set -eu
+node test.cjs
+node test3.cjs
+for js in dist/*.js; do node --check "$js"; done
+rm -f dist/RouterKit-OS7.zip
+zip -q dist/RouterKit-OS7.zip README.md PHOTOS.md NHAT-KY-BAN-GIAO.md index.html .nojekyll dist/routers/*.webp test.cjs test3.cjs dist/index.html dist/*.css dist/logo.svg dist/*.js dist/chr-lab.py dist/vendor/qrcode.js dist/vendor/LICENSE.txt package.sh
+unzip -t dist/RouterKit-OS7.zip

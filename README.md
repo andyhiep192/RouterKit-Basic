@@ -1,1 +1,86 @@
-# RouterKit-Basic
+# RouterKit 3.0 Basic
+
+Phiên bản ngoại tuyến, không đăng nhập và không có khu vực Cấu hình nâng cao. Xem [nhật ký bàn giao](NHAT-KY-BAN-GIAO.md).
+
+**GitHub Pages:** Khi triển khai từ nhánh main (thư mục /root), trang index.html sẽ tự mở công cụ dist/index.html.
+
+Công cụ tạo cấu hình IPv4 cho MikroTik RouterOS 7.20 trở lên, dùng tiếng Việt.
+
+## Chạy web
+
+Mở index.html trong thư mục chứa các tệp web (dist trong repository). Có thể đặt toàn bộ tệp web trên máy chủ HTTP tĩnh. Không cần Node.js để chạy. Trong bản ZIP đã giải nén, mục tải mã nguồn chỉ hoạt động nếu có sẵn RouterKit-OS7.zip cùng thư mục.
+
+## Công cụ 3.0
+
+Trên điện thoại, vuốt ngang thanh công cụ hoặc mở menu. Ảnh thiết bị và thư viện QR nằm trong gói web. Dùng HTTPS hoặc localhost để có Web Crypto. Trên PC có Python, chạy `python3 -m http.server 8080 --bind 127.0.0.1 --directory dist` ở thư mục đã giải nén và truy cập http://127.0.0.1:8080.
+
+- **Phân tích .rsc** nhận bản /export mặc định. Kiểm tra subnet, DHCP, WAN, VLAN, một số điều kiện firewall, dịch vụ và PCC. Báo cáo ghi vị trí cần xem lại. Phân tích tĩnh có thể bỏ sót hoặc cảnh báo nhầm. Bộ đọc không chạy script, không mô phỏng toàn bộ CLI hoặc tính trạng thái cuối của chuỗi add, set, remove.
+- **So sánh** nhận hai bản xuất hoặc lấy một bản từ biểu mẫu hợp lệ. Đối chiếu tham số và thay đổi thứ tự quy tắc. Một lệnh sửa hiện thành bỏ và thêm. Mật khẩu thông dụng, chú thích và nội dung script được ẩn hoặc bỏ qua. File xuất tùy biến có thể chứa thông tin nhạy cảm trong trường khác. Kiểm tra trước khi chia sẻ.
+- **WAN** có tùy chọn kiểm tra hai đích công cộng riêng biệt mỗi WAN bằng ICMP và định tuyến đệ quy. Mặc định tắt để giữ hành vi cũ. Chọn đích ổn định cho phép ping, tách khỏi DNS, VPN và dịch vụ. Với DHCP, script cập nhật tuyến khi nhận hoặc mất lease. Khi cả hai đích mất phản hồi, WAN dự phòng tiếp nhận kết nối mới nếu khả dụng. Cần thử đường truyền thực, kể cả khi gateway vẫn hoạt động. Dịch vụ DNS, HTTPS hoặc ứng dụng có thể lỗi dù ping vẫn tốt.
+- **PCC** lấy tốc độ khai báo theo Mbps để tính số phần theo tỷ lệ, tối đa 32 phần và tối thiểu một phần mỗi WAN. 300 và 100 Mbps cho 3 phần và 1 phần. Đây là tỷ trọng kết nối dự kiến. Một phiên không gộp băng thông.
+- **Sơ đồ mạng** vẽ theo biểu mẫu. Bấm nhánh để chỉnh cấu hình. Thử mất WAN cho phép tắt bật các đích mô phỏng. Trạng thái trên màn hình không phải số đo trực tuyến.
+- **Chi nhánh** lưu tối đa 200 phiên bản trên trình duyệt. Hồ sơ bỏ mật khẩu, khóa riêng, community và bot token, giữ tên tài khoản, địa chỉ, ghi chú và khóa công khai. Không chèn bí mật vào ghi chú. Sao lưu kho JSON trước khi đổi máy hoặc xóa dữ liệu web. Khi mở lại dự án, nhập lại bí mật và dùng đúng khóa riêng WireGuard của router cũ nếu cần duy trì peer.
+- **WireGuard QR** sử dụng X25519 trong trình duyệt. Chế độ mới tạo peer trong biểu mẫu và tạo khóa máy chủ nếu chưa có. Cần lưu cấu hình tổng an toàn trước khi đóng trang. Chế độ router đã có dùng khóa công khai của router, yêu cầu đăng ký khóa công khai của điện thoại ở phía router. Dùng UDP có thể truy cập, kiểm tra NAT, CGNAT, firewall và thông số LAN. Quét bằng WireGuard trên iPhone hoặc nhập .conf từ Tệp. QR và .conf chứa khóa riêng, cần bảo mật. Chế độ toàn bộ IPv4 không xử lý IPv6.
+- **Lab CHR** cho phép dùng máy ảo riêng theo quy trình dưới đây. Các kết quả mẫu trong giao diện là kết quả thử nghiệm của phiên bản 3.0.
+
+## Kiểm tra cấu hình riêng bằng CHR
+
+1. Cài Python 3.10+ và QEMU có qemu-system-x86_64 trong PATH. Tải [CHR 7.20.8](https://download.mikrotik.com/routeros/7.20.8/chr-7.20.8.img.zip) chính thức. Dùng ảnh sạch. SHA-256 ZIP đã dùng khi thử là `1cc2a2ff76d8e81d2311243fdf3a8914ee188bfcbb96d8ac271520d682c585d8`.
+2. Vào Lab CHR, tạo gói JSON. Hạn mức 58.000 byte mã .rsc. Gói thử thay giá trị bí mật bằng dữ liệu thử và ánh xạ cổng SFP sang ether, giữ tên và dải mạng. Dùng bản sao không bật Wi-Fi, CAPsMAN, LTE, Back to Home. Đặt gói và ảnh CHR cùng thư mục với chr-lab.py.
+3. Chạy `python3 chr-lab.py routerkit-lab.json chr-7.20.8.img.zip`. Windows có thể dùng py. Tùy chọn --qemu nhận đường dẫn file chạy QEMU. Máy ảo dùng snapshot, các cổng tách biệt, giao tiếp serial. Chỉ kiểm tra cú pháp bằng verbose=yes dry-run. Không áp dụng cấu hình lên router thật.
+4. Nạp routerkit-lab.report.json tại Lab CHR. Sau khi đóng trang, cần mở lại đúng gói JSON đã dùng. Mã SHA-256 khớp nội dung script giúp tránh nhầm gói. Đây không phải chữ ký số và không bảo đảm tính đúng đắn của chính sách mạng.
+
+## Bài thử tích hợp đã chạy trên CHR 7.20.8
+
+- Mẫu DHCP một WAN có thời hạn 1 phút, tạo backup, nhập thành công và thêm 192.168.88.1/24. Sau khi hết hạn không xác nhận, CHR khởi động lại, tên trở về MikroTik, không còn IP thử và lịch hẹn.
+- Mẫu hai WAN PPPoE và DHCP, PCC 3:1, VLAN 88, WireGuard, CAKE nhập thành công. Chưa kiểm thử xác thực với nhà mạng, bắt tay VPN trên iPhone hoặc tải thực.
+- Mẫu dự phòng với WAN 1 IP tĩnh và WAN 2 DHCP. Khi giữ ARP hoạt động nhưng dừng phản hồi cả hai đích ICMP WAN 1, bảng main chọn WAN 2. Khi trả lời lại, bảng main quay lại WAN 1.
+- Mẫu cấu hình và script kiểm thử chuyển tuyến CHR nội bộ không có trong bản Public để tránh công khai thông số nhạy cảm. Các kiểm thử đơn vị vẫn dùng được; hãy tạo gói CHR riêng theo hướng dẫn ở trên.
+
+## Sử dụng
+
+1. Chọn đúng model. Mẫu hEX S ở mục WAN hoặc Nhập / Lưu dùng ether1 PPPoE, ether2 DHCP, LAN 172.16.99.1/24 và WinBox 18899. Điền tài khoản PPPoE riêng.
+2. Kiểm tra cổng LAN quản trị, dải DHCP, VLAN và firewall. Khi tắt kiểm tra hai đích, chế độ WAN dự phòng dùng trạng thái PPPoE và kiểm tra gateway cho DHCP hoặc IP tĩnh. Một gateway trả lời ping không đảm bảo có Internet. PCC chia kết nối, không gộp tốc độ một phiên.
+3. Xem mã, kiểm tra theo từng phần và tải file .rsc. File, bản in và clipboard có thể chứa mật khẩu rõ. Dự án JSON bỏ qua mật khẩu và khóa chia sẻ, vẫn chứa thông tin mạng. Bảo vệ tất cả những tệp này.
+4. Sao lưu router và tải bản sao về máy tính trước khi thay đổi. Thử trước trên CHR có cổng tương ứng hoặc thiết bị thử. Dùng cấu hình trống, tên cổng mặc định, ngắt kết nối WAN, đặt mật khẩu quản trị mạnh và chuẩn bị truy cập cục bộ. Không nhập chồng, không chạy lại nhiều lần. Đọc quy trình xác nhận bên dưới.
+5. Đưa file vào Files của WinBox và kiểm tra bằng lệnh dry-run hiển thị khi xuất. Đối chiếu lại cấu hình với phiên bản, gói cài đặt và device-mode. Dry-run không xác nhận kết nối thực tế. Chỉ áp dụng sau khi kiểm tra. Kiểm tra WinBox, địa chỉ LAN, VLAN, DNS, Internet, VPN và tình huống mất từng đường truyền.
+6. Đọc .rsc cũ chỉ chuyển một phần thông số cơ bản. Dùng JSON để mở lại dự án RouterKit. Khi đổi model cần kiểm tra các cổng và WAN được đặt lại.
+
+## Tự khôi phục khi chưa xác nhận
+
+Chức năng này tạo lệnh cho RouterOS, đã thử trên CHR 7.20.8 với mẫu một WAN, chưa thử trên phần cứng. Không dựa vào cơ chế này như phương án cứu hộ duy nhất. Đóng trang, mất Wi-Fi hoặc bấm nút chép không hủy lịch.
+
+- Cấu hình tổng có bước bảo vệ ngay đầu. Trên router trống, bản sao cũng là cấu hình trống. Để bảo vệ router đang vận hành trước khi chỉnh thủ công, chỉ tải file bảo vệ riêng trong mục Kiểm tra & phục hồi. Không chạy cả hai.
+- Mặc định 10 phút, có thể chọn 1–120 phút hoặc 0 để chỉ sao lưu. Dự án cũ V1 mở với thời hạn 0 để tránh tự khởi động lại ngoài ý muốn.
+- Xác minh Scheduler được phép trong device-mode. Chạy thử trên thiết bị dự phòng cùng phiên bản. Sau khi import, phải thấy file .backup và bộ đếm run-count của rk-restore tăng theo chu kỳ 30 giây. Nếu có lỗi, dừng và kiểm tra ngay bản sao lẫn trạng thái lịch.
+- File .backup được mã hóa AES. Khóa sinh ngẫu nhiên trong trình duyệt và có trong file .rsc đã tải, không nằm trong JSON. Giữ file đó ở nơi an toàn. Không công khai nội dung Scheduler, Telegram hoặc script. Trên router có flash, file bảo vệ dùng thư mục flash.
+- Trước hạn, kiểm tra DHCP, WinBox từ một phiên mới, WAN và tách VLAN. Chỉ sau khi xác minh thành công, chạy riêng lệnh sau trên router và kiểm tra rằng không còn lịch rk-restore.
+
+```routeros
+/system scheduler remove [find where name="rk-restore"]
+```
+
+Nếu không có xác nhận, sau khoảng thời gian đã chọn cộng tối đa một chu kỳ trong điều kiện bình thường, lịch tự vô hiệu hóa rồi thử nạp lại bản sao một lần. Khôi phục thành công sẽ khởi động lại router. Khởi động lại giữa chừng làm bộ đếm chạy lại từ đầu. Nếu lịch bị khóa, thiếu quyền, hết dung lượng hoặc nạp lỗi, cần khôi phục thủ công trên cùng thiết bị. Không có kiểm tra tự động xem cấu hình đúng hay sai.
+
+## Phạm vi
+
+- ECMP và PCC cho nhiều đường truyền, LTE yêu cầu có lte1. Đổi tên cổng thủ công trên router có thể làm script không phù hợp.
+- Chính sách định tuyến qua WireGuard hoặc L2TP áp dụng cho VLAN đã chọn. Các truy vấn DNS do router tạo vẫn theo tuyến chính. Kiểm tra đường rò và quyền truy cập bằng thiết bị thật.
+- Cấu hình CAPsMAN hướng tới CAP Wi-Fi 6 dùng WiFi của MikroTik. Cần cấu hình thêm phía CAP và switch. Back to Home yêu cầu phần cứng, phiên bản và kết nối Cloud hỗ trợ.
+- Telegram cần token, chat ID, chứng chỉ tin cậy, Netwatch và quyền Fetch. SNMP cần giới hạn mạng quản trị. Các tính năng này chỉ sử dụng khi được bật trong script trên thiết bị.
+- Nhập .rsc hỗ trợ một số định dạng xuất phổ biến. Không chuyển chính xác mọi quy tắc, script, firewall, VLAN lai hoặc chính sách định tuyến tùy chỉnh. Đối chiếu với bản gốc trước khi sử dụng.
+
+## Kiểm thử
+
+Chạy `node test.cjs` và `node test3.cjs` trên Node.js 20+ để kiểm tra bộ sinh lệnh. Bộ kiểm thử không thực thi lệnh trong hệ điều hành RouterOS.
+
+## Tài liệu đối chiếu MikroTik
+
+- [Quản lý cấu hình](https://help.mikrotik.com/docs/spaces/ROS/pages/328155/Configuration+Management)
+- [Định tuyến PCC](https://help.mikrotik.com/docs/spaces/ROS/pages/152600617/Per+connection+classifier)
+- [DHCP](https://help.mikrotik.com/docs/spaces/ROS/pages/24805500/DHCP)
+- [Bridge](https://help.mikrotik.com/docs/spaces/ROS/pages/328068/Bridging+and+Switching)
+
+- [Backup](https://help.mikrotik.com/docs/spaces/ROS/pages/40992852/Backup)
+- [Scheduler](https://help.mikrotik.com/docs/spaces/ROS/pages/40992881/Scheduler)
+- [Device mode](https://help.mikrotik.com/docs/spaces/ROS/pages/93749258/Device-mode)
