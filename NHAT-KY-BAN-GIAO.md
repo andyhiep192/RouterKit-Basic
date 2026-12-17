@@ -26,3 +26,4 @@
 - Menu mobile: nhóm Cấu hình mạng, Dịch vụ, Công cụ, Dự án & phục hồi thu/mở; tự mở nhóm chứa trang hiện hành, giữ đầy đủ 17 trang và các thao tác kiểm tra/đặt lại. Nút đóng rõ ràng, vùng danh sách cuộn riêng, giảm khoảng trống, trạng thái phục hồi và ghi chú riêng tư không đè lên danh sách.
 - Desktop giữ danh mục cũ; không sửa bộ sinh cấu hình, không thêm xác thực hay Cấu hình nâng cao.
 - Kiểm tra tự động: 25/25 + 16/16 kiểm thử cũ; 17 trạng thái điều hướng mới, kiểm tra đóng/mở drawer và liên kết giao diện; kiểm tra cú pháp JS và ZIP ngoại tuyến. Cần đối chiếu thực tế trên iPhone sau khi Pages cập nhật.
+- Xử lý cache GitHub Pages: thêm tham số phiên bản cho CSS, JS và đường dẫn mở công cụ; không thay đổi logic cấu hình.
