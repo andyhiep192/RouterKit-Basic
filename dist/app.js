@@ -114,12 +114,30 @@ function projects(){return section('folder','Dự án RouterKit',desc('Dự án 
  section('router','Mẫu cấu hình hEX S',desc('RB760iGS · 2 WAN dự phòng · LAN 172.16.99.1/24'),btn('preset','Dùng mẫu','','link'))+
  (location.protocol==='file:'?'':section('download','Bản chạy ngoại tuyến · RouterKit 3.0',desc('Tải mã nguồn tĩnh, giải nén và mở dist/index.html bằng trình duyệt. Gói này không chứa thông số đã nhập.')+'<div class="end"><a class="btn" href="RouterKit-OS7.zip" download>'+I('download',18)+'Tải mã nguồn ZIP</a></div>'))}
 const pages=[device,wanPage,lanPage,dnsPage,security,wireless,vpn,nat,qos,ops,projects,reviewPage,diffPage,mapPage,fleetPage,qrPage,labPage]
+// Mobile uses one compact accordion; desktop retains its full navigation.
+function renderNavigation(current){
+ const step=i=>btn('go:'+i,tabs[i],glyph[i],current===i?'active':'',current===i?'aria-current="step"':'')
+ const list=(start,end)=>Array.from({length:end-start},(_,i)=>step(start+i)).join('')
+ const utilities=step(10)+btn('checks','Kiểm tra & phục hồi','shield','')+btn('reset','Đặt lại','reset','')
+ const tools=launchers.slice(1).map((t,i)=>btn('go:'+buttonTab[i+1],t,entryPoints[i+1],current===buttonTab[i+1]?'active':'',current===buttonTab[i+1]?'aria-current="page"':'')).join('')
+ const fold=(label,icon,html,active)=>'<details class="nav-fold'+(active?' current':'')+'" name="routerkit-mobile-nav"'+(active?' open':'')+'><summary>'+I(icon,18)+'<span>'+label+'</span><span class="fold-chevron" aria-hidden="true"></span></summary><div class="fold-items">'+html+'</div></details>'
+ const desktop='<div class="desktopNav"><div class="navgroup">Cấu hình mạng</div>'+list(0,5)+'<hr><div class="navgroup">Dịch vụ</div>'+list(5,10)+'<hr>'+utilities+'</div>'
+ const mobile='<div class="mobileNav">'+fold('Cấu hình mạng','router',list(0,5),current<5)+fold('Dịch vụ','wifi',list(5,10),current>=5&&current<10)+fold('Công cụ','sliders',tools,current>=11)+fold('Dự án & phục hồi','folder',utilities,current===10)+'</div>'
+ return desktop+mobile
+}
+function setDrawer(open){
+ const wasOpen=document.body.classList.contains('open')
+ document.body.classList.toggle('open',open)
+ const toggle=$('menuToggle')
+ toggle.setAttribute('aria-expanded',String(open))
+ if(open&&!wasOpen)$('side').querySelector('.drawer-close')?.focus({preventScroll:true})
+ if(!open&&wasOpen)toggle.focus({preventScroll:true})
+}
 function render(){
  $('showcase').hidden=tab!==0
  $('showcase').innerHTML=tab===0?productBanner():''
  $('launchers').innerHTML=launchers.map((label,i)=>btn('go:'+buttonTab[i],label,entryPoints[i],(i===0?tab<11:tab===buttonTab[i])?'current':'')).join('')
- const toolsMenu='<div class="mobileTools"><div class="navgroup">Công cụ 3.0</div>'+launchers.slice(1).map((t,i)=>btn('go:'+buttonTab[i+1],t,entryPoints[i+1],tab===buttonTab[i+1]?'active':'')).join('')+'<hr></div>'
- $('nav').innerHTML=toolsMenu+tabs.slice(0,11).map((t,i)=>(i===0?'<div class="navgroup">Cấu hình mạng</div>':i===5?'<hr><div class="navgroup">Dịch vụ</div>':i===10?'<hr>':'')+btn('go:'+i,t,glyph[i],tab===i?'active':'',tab===i?'aria-current="step"':'')).join('')+btn('checks','Kiểm tra & phục hồi','shield','')+btn('reset','Đặt lại','reset','')
+ $('nav').innerHTML=renderNavigation(tab)
  $('title').textContent=tabs[tab];$('step').hidden=tab>10;$('step').textContent=tab===10?'JSON / RSC':'Bước '+(tab+1)+'/10'
  $('content').innerHTML=pages[tab]()+(tab<10?'<details class="live" id="inline"><summary>'+I('code')+'Mã theo bước · '+tabs[tab]+'</summary><div id="inlineBody"></div></details>':'')
  if($('inline'))$('inline').ontoggle=renderSnippet
@@ -138,7 +156,7 @@ function refresh(){
  $('messages').innerHTML=errors.map(x=>notice(x,true)).join('')+warnings.filter(x=>x.tab===tab&&!(tab===0&&!s.admin)).map(x=>notice(x,false)).join('')
  $('foot').innerHTML='<div class="end">'+(!errors.length?'<span class="ok">'+I('check',18)+'Thông số hợp lệ</span>':'')+'<div class="fill"></div>'+(tab>0?btn('go:'+(tab-1),'Quay lại'):'')+(tab<9?btn('go:'+(tab+1),'Tiếp theo · '+tabs[tab+1],'','btn primary'):btn('export','Xuất cấu hình','download','btn primary'))+'</div>'
 }
-function go(n){if(n!==15)state3.phone='';$('modal').close();document.body.classList.remove('open');tab=n;render();window.scrollTo(0,0);$('launchers').querySelector('.current')?.scrollIntoView({block:'nearest',inline:'nearest'})}
+function go(n){if(n!==15)state3.phone='';$('modal').close();setDrawer(false);tab=n;render();window.scrollTo(0,0);$('launchers').querySelector('.current')?.scrollIntoView({block:'nearest',inline:'nearest'})}
 function modal(title,html,wide=false){
  $('dialogtitle').textContent=title;$('body').innerHTML=html;$('modal').classList.toggle('wide',wide)
  if(!$('modal').open)$('modal').showModal()
@@ -270,7 +288,7 @@ document.addEventListener('click',async e=>{
  case 'choose':chooseModel(x);break
  case 'angle':angle(+x);break
  case 'zoom':zoom(+x);break
- case 'menu':document.body.classList.toggle('open');break
+ case 'menu':setDrawer(!document.body.classList.contains('open'));break
  case 'theme':$('theme').innerHTML=I(document.documentElement.classList.toggle('dark')?'sun':'moon');break
  case 'eye':{const f=b.previousElementSibling;f.type=f.type==='password'?'text':'password';break}
  case 'help':help();break
@@ -278,9 +296,9 @@ document.addEventListener('click',async e=>{
  case 'snippet':await copyText(b.closest('.snippet').querySelector('pre').textContent);break
  case 'confirmcopy':await copyText(confirmCommand);break
  case 'guardfile':saveFile('RouterKit-protect.rsc',protection(s).join('\n')+'\n');break
- case 'checks':document.body.classList.remove('open');showChecks();break
+ case 'checks':setDrawer(false);showChecks();break
  case 'close':$('modal').close();break
- case 'reset':stage(defaults(),'Các thay đổi chưa lưu sẽ mất. Thiết bị sẽ trở về mẫu RB5009.');break
+ case 'reset':setDrawer(false);stage(defaults(),'Các thay đổi chưa lưu sẽ mất. Thiết bị sẽ trở về mẫu RB5009.');break
  case 'preset':stage(preset(),'Dùng mẫu hEX S sẽ thay toàn bộ biểu mẫu. Cần nhập tài khoản và mật khẩu WAN 1.');break
  case 'apply':if(staged){const t=staged;s=t;staged=null;go(tab>=10?0:tab)}break
  case 'port':portDialog(x);break
@@ -303,7 +321,7 @@ document.addEventListener('click',async e=>{
  }
 })
 $('modal').addEventListener('close',()=>{staged=null;lastCode='';$('body').replaceChildren()})
-document.addEventListener('keydown',e=>{if(e.key==='Escape')document.body.classList.remove('open')})
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.classList.contains('open'))setDrawer(false)})
 render()
 function recoveryNote(){
  if(!s.backup||!uint(s.rollback,120))return ''

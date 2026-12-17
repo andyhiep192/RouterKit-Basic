@@ -20,3 +20,9 @@
 - Không thay đổi, công khai hoặc hợp nhất kho RouterKit riêng tư. Không tự kết nối MikroTik API, không kèm dữ liệu kỹ thuật viên.
 - Kiểm thử: chạy lại 25 bài kiểm tra test.cjs và 16 bài test3.cjs; cần xác nhận Pages đã bật và web truy cập được sau khi triển khai.
 - Bảo mật khi công khai: loại bỏ mẫu cấu hình .rsc cho bài thử chuyển tuyến CHR và script phụ thuộc. Gói ZIP Public cũng không chứa hai tệp này; mã ứng dụng, ảnh, hướng dẫn CHR và 41 kiểm thử tự động vẫn được giữ.
+
+## 17/12/2026 — Thu gọn menu iPhone / mobile
+- Người thực hiện: trợ lý cộng tác theo yêu cầu của Andy. Phạm vi chỉ kho Public RouterKit-Basic.
+- Menu mobile: nhóm Cấu hình mạng, Dịch vụ, Công cụ, Dự án & phục hồi thu/mở; tự mở nhóm chứa trang hiện hành, giữ đầy đủ 17 trang và các thao tác kiểm tra/đặt lại. Nút đóng rõ ràng, vùng danh sách cuộn riêng, giảm khoảng trống, trạng thái phục hồi và ghi chú riêng tư không đè lên danh sách.
+- Desktop giữ danh mục cũ; không sửa bộ sinh cấu hình, không thêm xác thực hay Cấu hình nâng cao.
+- Kiểm tra tự động: 25/25 + 16/16 kiểm thử cũ; 17 trạng thái điều hướng mới, kiểm tra đóng/mở drawer và liên kết giao diện; kiểm tra cú pháp JS và ZIP ngoại tuyến. Cần đối chiếu thực tế trên iPhone sau khi Pages cập nhật.

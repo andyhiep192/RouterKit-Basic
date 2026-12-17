@@ -182,3 +182,32 @@ nav{max-height:calc(100dvh - 82px);overflow:auto}
 }
 @media(prefers-reduced-motion:reduce){.pick img{transition:none}}
 @media(min-width:741px) and (max-width:900px){.pick.hexs[aria-pressed=false] strong{background:#edf5ff;color:#172c48}}
+
+
+/* Compact mobile navigation — scroll the links, not the header or status. */
+.drawer-head,.mobileNav{display:none}
+@media(max-width:980px){
+ aside#side{width:min(270px,82vw);height:100vh;height:100dvh;padding:10px 10px max(8px,env(safe-area-inset-bottom));overflow:hidden;overscroll-behavior:contain;border-radius:0 14px 14px 0;box-shadow:8px 0 30px #09182e24}
+ .open aside#side{display:flex;flex-direction:column}
+ .drawer-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 5px 6px;min-height:44px;border-bottom:1px solid var(--line);flex:none}
+ .drawer-head strong{font-size:1rem;font-weight:700;letter-spacing:-.2px}
+ .drawer-close{width:44px;height:44px;color:var(--muted);border-radius:9px}
+ #nav{flex:1;min-height:0;max-height:none;overflow:auto;overscroll-behavior:contain;padding:6px 0;scrollbar-width:thin}
+ #nav .desktopNav{display:none}
+ #nav .mobileNav{display:block}
+ .nav-fold{margin:0;border-bottom:1px solid var(--line);padding:2px 0}
+ .nav-fold:last-child{border-bottom:0}
+ .nav-fold summary{list-style:none;display:flex;align-items:center;gap:8px;min-height:44px;padding:0 8px;font-size:.9rem;font-weight:650;color:var(--label);border-radius:8px}
+ .nav-fold summary::-webkit-details-marker{display:none}
+ .nav-fold summary>svg{color:var(--muted)}
+ .nav-fold.current summary{color:var(--accent)}
+ .nav-fold.current summary>svg{color:var(--accent)}
+ .fold-chevron{width:7px;height:7px;border-right:1.8px solid currentColor;border-bottom:1.8px solid currentColor;transform:rotate(45deg);margin-left:auto;margin-right:3px}
+ .nav-fold[open] .fold-chevron{transform:rotate(225deg)}
+ .fold-items{padding:0 0 4px 9px}
+ #nav .fold-items button{min-height:42px;height:auto;margin:1px 0;padding:4px 8px;gap:8px;font-size:.875rem;border-radius:7px;white-space:normal;text-align:left;line-height:1.2}
+ #nav .fold-items button svg{width:16px;height:16px}
+ .protection-status{flex:none;min-height:40px;padding:6px 4px;margin:5px 0 0;font-size:.77rem;gap:5px}
+ #side .privacy{flex:none;margin:6px 0 0;font-size:.7rem;gap:5px;line-height:1.3}
+ #side .privacy svg{width:12px;height:12px}
+}
