@@ -20,14 +20,14 @@ function routerArt(k){
  <div class="angles">${Array.from({length:total},(_,j)=>`<button data-act="angle:${j}" aria-pressed="${j===0}" aria-label="Góc ảnh ${j+1} của ${label}"><span></span></button>`).join('')}</div>`
 }
 function productBanner(){
- const keys=['RB760iGS','RB5009','hAP ax²','hAP ax³']
- return `<div class="showInner"><div class="showText"><div class="tiny">ROUTERKIT <b>3.0</b></div><div class="headline">Cấu hình MikroTik</div><div class="lead">Chọn nhanh thiết bị để tạo script RouterOS 7.</div></div>
+ const keys=is6(s)?ros6Models:['RB760iGS','RB5009','hAP ax²','hAP ax³']
+ return `<div class="showInner"><div class="showText"><div class="tiny">ROUTERKIT <b>3.0</b></div><div class="headline">Cấu hình MikroTik</div><div class="lead">Chọn nhanh thiết bị để tạo script ${rosVersions[s.ros]}.</div></div>
  <div class="models">${keys.map(k=>`<button class="pick ${catalog[k][0]}" data-act="choose:${k}" aria-label="Chọn ${catalog[k][1]}" aria-pressed="${s.model===k}"><span><img src="${photo(k)}" alt="${devices[k].name}"></span><strong>${catalog[k][1]}</strong></button>`).join('')}</div></div>`
 }
 function chooseModel(k){
- if(!Object.hasOwn(devices,k)||s.model===k)return
- const next={...s,model:k,identity:defaults(k).identity,wans:[wan()],roles:roles(k),mode:'single',wifi:false,wifiPass:''}
- if(JSON.stringify(s)===JSON.stringify(defaults(s.model))){s=next;render();return}
+ if(!supportedModel(k,s.ros)||s.model===k)return
+ const next={...s,model:k,identity:defaults(k,s.ros).identity,ipv6Reviewed:false,wans:[wan()],roles:roles(k),mode:'single',wifi:false,wifiPass:''}
+ if(JSON.stringify(s)===JSON.stringify(defaults(s.model,s.ros))){s=next;render();return}
  stage(next,'Đổi sang '+devices[k].name+' sẽ đặt lại tên, cổng, WAN và Wi-Fi tích hợp. Các mục khác được giữ lại, hãy kiểm tra trước khi xuất.')
 }
 function angle(n){

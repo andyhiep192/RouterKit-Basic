@@ -64,21 +64,23 @@ function device(){
  const d=devices[s.model],ps=names(s.model)
  const spec=[['port',d.eth+' Ethernet'],...(d.sfp.length?[['chip',s.model==='CCR2004'?'12 SFP+ · 2 SFP28':'1 SFP'+(d.sfp[0].includes('plus')?'+':'')]]:[]),['wifi',d.wifi?'Wi-Fi 6':'Không Wi-Fi']]
  return `<section class="hero"><div class="info"><h2>${I('router',22)}Thiết bị MikroTik</h2>
- ${select('model','Model thiết bị',Object.fromEntries(Object.entries(devices).map(([k,v])=>[k,v.name])))}
+ ${select('ros','Phiên bản RouterOS',rosVersions)}
+ ${select('model','Model thiết bị',Object.fromEntries(modelList(s.ros).map(([k,v])=>[k,v.name])))}
+ ${is6(s)?'<div class="version-note">Hồ sơ IPv4 · RouterOS 6.49.x. Chỉ chọn router đang chạy v6; không hạ cấp thiết bị RouterOS 7.</div>':''}
  <div class="spec">${spec.map(([i,v])=>'<span>'+I(i)+v+'</span>').join('')}</div></div><div class="art">${routerArt(s.model)}</div></section>`+
- form('id','Nhận diện thiết bị',field('identity','Tên thiết bị'),select('zone','Múi giờ',zones),field('ntp','Máy chủ NTP','time.cloudflare.com, pool.ntp.org'),field('admin','Mật khẩu admin <span class="opt">(tùy chọn)</span>','Tối thiểu 12 ký tự','pass'))+
+ form('id','Nhận diện thiết bị',field('identity','Tên thiết bị'),select('zone','Múi giờ',zones),field('ntp','Máy chủ NTP',is6(s)?'IPv4 thứ nhất, IPv4 thứ hai':'time.cloudflare.com, pool.ntp.org','',''+(is6(s)?'Tối đa 2 địa chỉ IPv4; bỏ trống nếu cài NTP riêng.':'')),field('admin','Mật khẩu admin <span class="opt">(tùy chọn)</span>','Tối thiểu 12 ký tự','pass'))+
  section('lan','Vai trò từng cổng',`<div class="ports" style="--n:${ps.length>10?8:ps.length}">${ps.map(p=>{
  const r=active(s,p),label=p.replace('sfp-sfpplus','SFP+').replace('sfp28-','S28-')
  return `<button class="port ${esc(r)}" title="${p} · ${speed(p)}" data-act="port:${p}">${I('port',25)}${label}<b>${r==='wan'?'WAN '+(1+s.wans.findIndex(w=>w.type!=='lte'&&w.port===p)):roleList[r]||'?'}</b></button>`
  }).join('')}</div>`+hint('Chọn từng cổng để đổi vai trò. Cổng WAN được quản lý trong mục WAN.'),btn('port:all','Chỉnh sửa cổng','sliders','link'))+
- section('shield','Sao lưu & tự khôi phục',grid(toggle('backup','Sao lưu trước khi thay đổi','Tạo bản .backup có mã hóa và bản .rsc trên router.'),s.backup?field('rollback','Tự khôi phục sau (phút)','10','num','Từ 1–120 phút. Nhập 0 để tắt lịch.')+full('<div id="protectInfo"></div>'):full(desc('Đang tắt cả sao lưu và lịch khôi phục.'))),s.backup?btn('protect','Xem lệnh bảo vệ','code','link'):'')
+ section('shield',is6(s)?'Sao lưu cấu hình':'Sao lưu & tự khôi phục',grid(toggle('backup','Sao lưu trước khi thay đổi','Tạo bản .backup có mã hóa và bản .rsc trên router.'),s.backup?(is6(s)?full(desc('RouterOS 6: chỉ sao lưu, tự khôi phục theo lịch chưa được hỗ trợ. Chuẩn bị truy cập cục bộ và khôi phục thủ công.')):field('rollback','Tự khôi phục sau (phút)','10','num','Từ 1–120 phút. Nhập 0 để tắt lịch.')+full('<div id="protectInfo"></div>')):full(desc('Đang tắt sao lưu.'))),s.backup?btn('protect','Xem lệnh bảo vệ','code','link'):'')
 }
 function wanPage(){
  const ps=names(s.model)
- return form('globe','Kết nối Internet',select('mode','Chế độ WAN',modes),'<div class="hint">'+({ecmp:'Nhiều đường mặc định cùng độ ưu tiên. Việc phân luồng do RouterOS thực hiện.',single:'Một đường truyền Internet.',fail:'Ưu tiên WAN 1. Các WAN sau dự phòng theo thứ tự.',pcc:'Chia kết nối mới theo tỷ lệ tốc độ từng WAN. Một kết nối chỉ đi qua một WAN.'})[s.mode]+'</div>',s.mode!=='single'?toggle('health','Kiểm tra Internet qua hai đích mỗi WAN','Tạo route /32 riêng và kiểm tra ping qua gateway đệ quy. Chỉ chuyển dự phòng khi cả hai đích đều mất. Nếu tắt, chỉ kiểm tra gateway hoặc trạng thái PPPoE.')+full('<div id="wanRatios"></div>'):'')+
+ return form('globe','Kết nối Internet',select('mode','Chế độ WAN',is6(s)?{single:modes.single,fail:modes.fail,pcc:modes.pcc}:modes),'<div class="hint">'+({ecmp:'Nhiều đường mặc định cùng độ ưu tiên. Việc phân luồng do RouterOS thực hiện.',single:'Một đường truyền Internet.',fail:'Ưu tiên WAN 1. Các WAN sau dự phòng theo thứ tự.',pcc:'Chia kết nối mới theo tỷ lệ tốc độ từng WAN. Một kết nối chỉ đi qua một WAN.'})[s.mode]+'</div>',s.mode!=='single'?(is6(s)?full(desc('RouterOS 6: hỗ trợ Failover/PCC theo trạng thái PPPoE/gateway, chưa hỗ trợ ECMP hay kiểm tra đích ngoài. WAN IP/DHCP phải có subnet và gateway riêng. Kiểm tra từng đường trên thiết bị thử.')):toggle('health','Kiểm tra Internet qua hai đích mỗi WAN','Tạo route /32 riêng và kiểm tra ping qua gateway đệ quy. Chỉ chuyển dự phòng khi cả hai đích đều mất. Nếu tắt, chỉ kiểm tra gateway hoặc trạng thái PPPoE.'))+full('<div id="wanRatios"></div>'):'')+
  section('nat','Đường truyền',grid(...s.wans.map((w,i)=>{
   const p='wans.'+i+'.'
-  return full('<div class="sub"><div class="row"><h3>WAN '+(i+1)+'</h3>'+(s.wans.length>1?btn('del:wans:'+i,'Xóa','x','link delete'):'')+'</div>'+grid(field(p+'label','Tên đường truyền','Ví dụ FPT'),w.type==='lte'?field(p+'apn','APN của lte1'):select(p+'port','Cổng',Object.fromEntries(ps.map(k=>[k,k+' · '+speed(k)]))),select(p+'type','Loại kết nối',{dhcp:'DHCP Client',pppoe:'PPPoE',static:'IP tĩnh',lte:'LTE / 4G (lte1)'}),w.type==='pppoe'?field(p+'user','Tài khoản PPPoE')+field(p+'password','Mật khẩu PPPoE','','pass'):w.type==='static'?field(p+'ip','Địa chỉ IP / CIDR','192.168.1.2/24')+field(p+'gateway','Gateway','192.168.1.1'):'',w.type==='lte'?'':field(p+'tag','VLAN nhà mạng (tùy chọn)','Bỏ trống khi không gắn thẻ','num'),s.mode==='pcc'?field(p+'mbps','Tốc độ WAN (Mbps)','','num'):'',s.health&&s.mode!=='single'?full(grid(field(p+'probeA','Đích ping thứ nhất',probeDefaults[i][0]),field(p+'probeB','Đích ping thứ hai',probeDefaults[i][1]))):'')+'</div>')
+  return full('<div class="sub"><div class="row"><h3>WAN '+(i+1)+'</h3>'+(s.wans.length>1?btn('del:wans:'+i,'Xóa','x','link delete'):'')+'</div>'+grid(field(p+'label','Tên đường truyền','Ví dụ FPT'),w.type==='lte'?field(p+'apn','APN của lte1'):select(p+'port','Cổng',Object.fromEntries(ps.map(k=>[k,k+' · '+speed(k)]))),select(p+'type','Loại kết nối',{dhcp:'DHCP Client',pppoe:'PPPoE',static:'IP tĩnh',...(is6(s)?{}:{lte:'LTE / 4G (lte1)'})}),w.type==='pppoe'?field(p+'user','Tài khoản PPPoE')+field(p+'password','Mật khẩu PPPoE','','pass'):w.type==='static'?field(p+'ip','Địa chỉ IP / CIDR','192.168.1.2/24')+field(p+'gateway','Gateway','192.168.1.1'):'',w.type==='lte'?'':field(p+'tag','VLAN nhà mạng (tùy chọn)','Bỏ trống khi không gắn thẻ','num'),s.mode==='pcc'?field(p+'mbps','Tốc độ WAN (Mbps)','','num'):'',s.health&&s.mode!=='single'?full(grid(field(p+'probeA','Đích ping thứ nhất',probeDefaults[i][0]),field(p+'probeB','Đích ping thứ hai',probeDefaults[i][1]))):'')+'</div>')
  })),s.wans.length<4?addBtn('wans','Thêm WAN'):'')+
  section('router','Mẫu hEX S',desc('RB760iGS · PPPoE ether1 · DHCP ether2 · Dự phòng · LAN 172.16.99.1/24 · WinBox 18899'),btn('preset','Dùng mẫu','','link'))
 }
@@ -88,26 +90,27 @@ function lanPage(){return form('lan','LAN chính',field('bridge','Tên bridge'),
 function dnsPage(){return form('dns','Máy chủ DNS và DHCP',field('dns','Máy chủ DNS','1.1.1.1, 8.8.8.8'),field('duration','Thời gian thuê IP','12h'),select('doh','DNS qua HTTPS',{off:'Tắt',cloudflare:'Cloudflare',google:'Google',quad9:'Quad9',nextdns:'NextDNS'}),s.doh==='nextdns'?field('nextId','ID NextDNS','abcdef'):'',toggle('force','Chuyển hướng DNS về router','Chuyển hướng cổng 53, chặn DoT và DoQ trên cổng 853. Không chặn DoH qua HTTPS.'))+
  section('id','IP cố định trong LAN',desc('Gán địa chỉ IP theo MAC. CSV mỗi dòng gồm MAC,IP,tên.')+grid(rows('leases','Thiết bị',p=>[field(p+'name','Tên thiết bị'),field(p+'mac','Địa chỉ MAC','00:11:22:33:44:55'),field(p+'ip','Địa chỉ IPv4')]),full(btn('csv','Dán danh sách CSV','folder','link'))),addBtn('leases','Thêm IP'))+
  section('globe','Bản ghi DNS tĩnh',s.records.length?grid(rows('records','Bản ghi',p=>[field(p+'name','Tên miền','router.home.arpa'),field(p+'ip','Địa chỉ IP')])):desc('Phân giải tên máy nội bộ bằng DNS của router.'),addBtn('records','Thêm bản ghi'))}
-function security(){return section('shield','Tường lửa',desc('Chỉ cho quản trị từ LAN chính. Chặn kết nối mới từ WAN trừ VPN và các quy tắc chuyển tiếp đã khai báo.')+grid(toggle('strict','Chế độ chặt','Lọc địa chỉ nguồn bất thường trên WAN, giảm giới hạn ping.'),toggle('guard','Chặn riêng SSH và WinBox từ WAN','Khi tắt, quy tắc mặc định vẫn chặn quản trị từ Internet.'),toggle('ping','Cho phép ping từ WAN','Giới hạn số gói ICMP echo request.'),toggle('fast','FastTrack',canFast(s)?'Đang bật cho một WAN.':s.fast?'Tự tắt khi dùng nhiều WAN, VPN client, QoS hoặc Hotspot.':'Đang tắt.'),select('ipv6','Chính sách IPv6',{block:'Chặn định tuyến, chỉ quản trị LAN',off:'Tắt IPv6',secure:'Bật + firewall cho LAN chính'},'Cần cấu hình prefix IPv6 theo nhà mạng riêng.')))+
+function security(){return section('shield','Tường lửa',desc('Chỉ cho quản trị từ LAN chính. Chặn kết nối mới từ WAN trừ VPN và các quy tắc chuyển tiếp đã khai báo.')+grid(toggle('strict','Chế độ chặt','Lọc địa chỉ nguồn bất thường trên WAN, giảm giới hạn ping.'),toggle('guard','Chặn riêng SSH và WinBox từ WAN','Khi tắt, quy tắc mặc định vẫn chặn quản trị từ Internet.'),toggle('ping','Cho phép ping từ WAN','Giới hạn số gói ICMP echo request.'),toggle('fast','FastTrack',canFast(s)?'Đang bật cho một WAN.':s.fast?'Tự tắt khi dùng nhiều WAN, VPN client, QoS hoặc Hotspot.':'Đang tắt.'),is6(s)?toggle('ipv6Reviewed','Đã kiểm tra và bảo vệ IPv6','RouterOS 6 có gói IPv6 riêng. Tắt gói nếu không dùng hoặc cấu hình firewall IPv6 độc lập; RouterKit chỉ sinh IPv4. Xác nhận trước khi xuất.'):select('ipv6','Chính sách IPv6',{block:'Chặn định tuyến, chỉ quản trị LAN',off:'Tắt IPv6',secure:'Bật + firewall cho LAN chính'},'Cần cấu hình prefix IPv6 theo nhà mạng riêng.')))+
  form('lock','Dịch vụ quản trị',field('winPort','Cổng WinBox','','num'),field('sshPort','Cổng SSH','','num'),toggle('ssh','Cho phép SSH từ LAN'),field('winFrom','WinBox chỉ từ CIDR','Trống = LAN chính'),field('sshFrom','SSH chỉ từ CIDR','Trống = LAN chính'),toggle('mac','MAC Server và MAC WinBox trong LAN'),toggle('discovery','Neighbor Discovery trong LAN'),toggle('btest','Bandwidth Test có xác thực'),toggle('upnp','UPnP trên WAN 1','Chỉ bật khi thực sự cần mở cổng động.'))+
  form('sliders','Dịch vụ bổ sung',...Object.entries({telnet:'Telnet',ftp:'FTP',www:'WebFig HTTP',api:'API',apiSSL:'API SSL'}).map(([k,t])=>toggle(k,t+' trong LAN')))}
 function ssidFields(p){
  return [field(p+'ssid','Tên mạng (SSID)'),field(p+'wifiPass','Mật khẩu Wi-Fi','8–63 ký tự','pass'),select(p+'band','Băng tần',{both:'2.4 GHz và 5 GHz',2:'Chỉ 2.4 GHz',5:'Chỉ 5 GHz'}),select(p+'vid','Mạng', {...vopts(),'':'LAN chính'}),toggle(p+'guest','Cô lập client trên radio','Nên gán VLAN riêng cho mạng khách.')]
 }
-function wireless(){return form('wifi','Radio và bộ điều khiển',devices[s.model].wifi?toggle('wifi','Bật Wi-Fi tích hợp','Cần wifi-qcom. Kiểm tra wifi1 là 5 GHz và wifi2 là 2.4 GHz.'):full(desc('Model này không có Wi-Fi tích hợp. Có thể quản lý CAP ngoài qua LAN.')),toggle('caps','Bật WiFi CAPsMAN','Tạo quy tắc cấp cấu hình cho CAP Wi-Fi 6. Cần ghép CAP và thiết lập đường trunk trên AP.'),field('country','Quốc gia phát sóng'))+
+function wireless(){if(is6(s))return section('wifi','Wi-Fi / CAPsMAN',desc('Hồ sơ RouterOS 6 chưa hỗ trợ sinh lệnh wireless/CAPsMAN cổ điển. Bốn model có dây đang hỗ trợ cấu hình mạng; cấu hình AP ngoài riêng.'));return form('wifi','Radio và bộ điều khiển',devices[s.model].wifi?toggle('wifi','Bật Wi-Fi tích hợp','Cần wifi-qcom. Kiểm tra wifi1 là 5 GHz và wifi2 là 2.4 GHz.'):full(desc('Model này không có Wi-Fi tích hợp. Có thể quản lý CAP ngoài qua LAN.')),toggle('caps','Bật WiFi CAPsMAN','Tạo quy tắc cấp cấu hình cho CAP Wi-Fi 6. Cần ghép CAP và thiết lập đường trunk trên AP.'),field('country','Quốc gia phát sóng'))+
  ((s.caps||s.wifi)?section('router','Mạng Wi-Fi',grid(...ssidFields(''),rows('extraSSIDs','SSID bổ sung',ssidFields)),s.extraSSIDs.length<7?addBtn('extraSSIDs','Thêm SSID'):''):'')}
-function vpn(){return section('key','WireGuard cho iPhone',desc('Tạo peer kèm QR hoặc dùng khóa công khai của router đã có.'),btn('go:15','Tạo QR','plus','link'))+form('key','WireGuard',toggle('wg','Bật WireGuard Server','Để trống khóa riêng để router tự tạo.'),s.wg?full(field('wgPrivate','Khóa riêng của router (tùy chọn)','Base64','pass'))+field('wgIp','IP tunnel / CIDR')+field('wgPort','Cổng UDP','','num')+toggle('wgLan','Cho phép peer truy cập LAN')+rows('peers','Peer',p=>[field(p+'key','Khóa công khai (Base64)'),field(p+'ip','IP tunnel của peer')])+full(addBtn('peers','Thêm peer')):'')+
- form('lock','L2TP/IPsec',toggle('l2tp','Bật L2TP với IPsec bắt buộc','Thiết bị VPN được truy cập LAN và Internet.'),s.l2tp?field('l2addr','IP router trong VPN (/24)')+field('l2pool','Dải IP VPN')+field('psk','Khóa chia sẻ IPsec','','pass')+field('vpnUser','Tên đăng nhập')+field('vpnPass','Mật khẩu VPN','','pass'):'')+
+function l2tpSection(){return form('lock','L2TP/IPsec',toggle('l2tp','Bật L2TP với IPsec bắt buộc','Thiết bị VPN được truy cập LAN và Internet.'),s.l2tp?field('l2addr','IP router trong VPN (/24)')+field('l2pool','Dải IP VPN')+field('psk','Khóa chia sẻ IPsec','','pass')+field('vpnUser','Tên đăng nhập')+field('vpnPass','Mật khẩu VPN','','pass'):'')}
+function vpn(){if(is6(s))return l2tpSection()+section('key','Tương thích RouterOS 6',desc('WireGuard, QR, Back to Home cần RouterOS 7. VPN client định tuyến theo VLAN chưa được nghiệm thu ở v6.'));return section('key','WireGuard cho iPhone',desc('Tạo peer kèm QR hoặc dùng khóa công khai của router đã có.'),btn('go:15','Tạo QR','plus','link'))+form('key','WireGuard',toggle('wg','Bật WireGuard Server','Để trống khóa riêng để router tự tạo.'),s.wg?full(field('wgPrivate','Khóa riêng của router (tùy chọn)','Base64','pass'))+field('wgIp','IP tunnel / CIDR')+field('wgPort','Cổng UDP','','num')+toggle('wgLan','Cho phép peer truy cập LAN')+rows('peers','Peer',p=>[field(p+'key','Khóa công khai (Base64)'),field(p+'ip','IP tunnel của peer')])+full(addBtn('peers','Thêm peer')):'')+
+ l2tpSection()+
  form('globe','Back to Home',toggle('bth','Bật Back to Home','Yêu cầu Cloud DDNS và thiết bị tương thích.'),s.bth?full(field('bthUsers','Người dùng được vào LAN','Cách nhau bằng dấu phẩy')):'')+
  section('nat','VPN client',desc('Tạo kết nối đi, sau đó chọn tên VPN trong mục LAN / VLAN.')+grid(rows('tunnels','VPN client',(p,t)=>[field(p+'name','Tên VPN','office'),select(p+'type','Loại',{wg:'WireGuard',l2tp:'L2TP'}),field(p+'host','Máy chủ VPN','Địa chỉ IP hoặc tên miền'),t.type==='wg'?field(p+'port','Cổng UDP','','num')+field(p+'ip','IP trong tunnel','10.2.0.2/32')+field(p+'privateKey','Khóa riêng','','pass')+full(field(p+'key','Khóa công khai máy chủ')):field(p+'user','Tài khoản')+field(p+'password','Mật khẩu','','pass')+field(p+'psk','Khóa IPsec (tùy chọn)','','pass')])),addBtn('tunnels','Thêm VPN'))}
 function nat(){return form('nat','NAT',toggle('masq','Masquerade trên mọi WAN','Dịch địa chỉ nguồn cho kết nối Internet.'),toggle('hairpin','Hairpin NAT','Cho phép máy trong LAN truy cập dịch vụ chuyển tiếp qua IP WAN của router.'))+
  section('globe','Chuyển tiếp cổng',desc('Áp dụng cho tất cả đường WAN. Địa chỉ đích phải thuộc LAN chính.')+grid(rows('forwards','Quy tắc',p=>[field(p+'name','Tên dịch vụ'),select(p+'protocol','Giao thức',{tcp:'TCP',udp:'UDP'}),field(p+'ext','Cổng ngoài','','num'),field(p+'ip','Địa chỉ IP nội bộ'),field(p+'int','Cổng nội bộ','','num'),field(p+'source','Chỉ cho IP nguồn','Bỏ trống để cho phép mọi IP')])),addBtn('forwards','Thêm quy tắc'))}
-function qos(){return form('sliders','QoS toàn mạng',full(select('qos','Chế độ',{off:'Tắt giới hạn tổng',cake:'CAKE · giảm độ trễ khi tải nặng',limit:'Giới hạn tổng băng thông'})),s.qos!=='off'?field('qUp','Tải lên (Mbps)','','num')+field('qDown','Tải xuống (Mbps)','','num')+full(desc('Với CAKE, bắt đầu ở 90–95% tốc độ đo được rồi kiểm tra tải CPU và độ trễ.')):'')+
+function qos(){return form('sliders','QoS toàn mạng',full(select('qos','Chế độ',{off:'Tắt giới hạn tổng',...(is6(s)?{}:{cake:'CAKE · giảm độ trễ khi tải nặng'}),limit:'Giới hạn tổng băng thông'})),s.qos!=='off'?field('qUp','Tải lên (Mbps)','','num')+field('qDown','Tải xuống (Mbps)','','num')+full(desc(is6(s)?'RouterOS 6 dùng Simple Queue. Điều chỉnh giới hạn theo tải CPU và tốc độ đo được.':'Với CAKE, bắt đầu ở 90–95% tốc độ đo được rồi kiểm tra tải CPU và độ trễ.')):'')+
  section('gauge','Giới hạn băng thông',desc('Simple Queue cho một IP trong LAN hoặc toàn subnet. Đặt quy tắc theo IP trước quy tắc toàn mạng.')+grid(rows('queues','Giới hạn',p=>[field(p+'name','Tên giới hạn'),full(field(p+'target','IP hoặc subnet',subnet(s.lan.ip)?.cidr)),field(p+'up','Tải lên (Mbps)','','num'),field(p+'down','Tải xuống (Mbps)','','num')])),addBtn('queues','Thêm giới hạn'))+
- form('wifi','Hotspot khách',toggle('hotspot','Bật Hotspot trên VLAN','Cần RouterOS cho phép Hotspot và VLAN đã bật DHCP. Không kết hợp với PCC.'),s.hotspot?select('hotId','VLAN khách',vopts())+field('hotUser','Tên đăng nhập')+field('hotPass','Mật khẩu','','pass'):'')}
+ form('wifi','Hotspot khách',toggle('hotspot','Bật Hotspot trên VLAN','Cần gói Hotspot và VLAN đã bật DHCP. Không kết hợp với PCC.'),s.hotspot?select('hotId','VLAN khách',vopts())+field('hotUser','Tên đăng nhập')+field('hotPass','Mật khẩu','','pass'):'')}
 function ops(){return form('pulse','Dịch vụ hệ thống',toggle('ddns','MikroTik Cloud DDNS','Khi bật, router gửi địa chỉ IP tới MikroTik Cloud.'),toggle('weekly','Sao lưu định kỳ','Chủ nhật 03:00 theo giờ router. Bản rk-weekly được ghi đè. Giữ khóa mã hóa trong file xuất.'),field('syslog','Syslog từ xa','IP máy chủ (tùy chọn)'))+
  form('lock','SNMP',toggle('snmp','Bật SNMP chỉ đọc','Giới hạn trong LAN. Không chia sẻ community.'),s.snmp?field('community','Community','Tối thiểu 12 ký tự','pass')+field('snmpFrom','CIDR được phép','Trống = LAN chính'):'')+
- form('pulse','Cảnh báo Telegram',field('botToken','Bot token','Bỏ trống để tắt','pass'),field('chat','Chat ID'),full(desc('Router gửi thông báo khi trạng thái Netwatch thay đổi. Cần CA tin cậy, DNS, đồng hồ đúng và quyền chạy Fetch. Trang web không gọi bot.')))+
+ (is6(s)?'':form('pulse','Cảnh báo Telegram',field('botToken','Bot token','Bỏ trống để tắt','pass'),field('chat','Chat ID'),full(desc('Router gửi thông báo khi trạng thái Netwatch thay đổi. Cần CA tin cậy, DNS, đồng hồ đúng và quyền chạy Fetch. Trang web không gọi bot.'))))+
  section('globe','Netwatch',desc('Ghi vào log khi máy đích mất kết nối hoặc hoạt động trở lại.')+grid(rows('watch','Máy đích',p=>[field(p+'name','Tên máy','Ví dụ ISP1'),field(p+'host','Địa chỉ IP'),field(p+'interval','Chu kỳ (giây)','','num')])),addBtn('watch','Thêm máy'))}
 function projects(){return section('folder','Dự án RouterKit',desc('Dự án JSON lưu thông số trên máy của bạn và loại bỏ mật khẩu, khóa chia sẻ. Nhập lại các thông tin này sau khi mở dự án.')+'<div class="end">'+btn('open','Mở dự án','folder')+btn('save','Tải dự án JSON','save','btn primary')+'</div><input id="jsonfile" type="file" hidden accept=".json">')+
  section('code','Nhập từ RouterOS',desc('Đọc một phần bản export dạng văn bản, gồm model, LAN, VLAN, cổng, DHCP, IP cố định, DNS, WAN, chuyển tiếp cổng và Simple Queue cơ bản. Các mục khác sẽ dùng mặc định của model đang chọn. Không chạy lệnh trong file.')+'<textarea id="source" aria-label="Nội dung RSC" placeholder="Dán nội dung /export không kèm thông tin nhạy cảm"></textarea><input id="rscfile" type="file" hidden accept=".rsc,.txt"><div class="end">'+btn('pick','Chọn file .rsc','folder')+btn('parse','Đọc cấu hình','code','btn primary')+'</div>')+
@@ -134,6 +137,7 @@ function setDrawer(open){
  if(!open&&wasOpen)toggle.focus({preventScroll:true})
 }
 function render(){
+ $('osBadge').textContent=is6(s)?'RouterOS v6':'RouterOS v7'
  $('showcase').hidden=tab!==0
  $('showcase').innerHTML=tab===0?productBanner():''
  $('launchers').innerHTML=launchers.map((label,i)=>btn('go:'+buttonTab[i],label,entryPoints[i],(i===0?tab<11:tab===buttonTab[i])?'current':'')).join('')
@@ -152,7 +156,7 @@ function refresh(){
  if($('protectInfo'))$('protectInfo').innerHTML=recoveryNote()
  if($('inline')?.open)renderSnippet()
  const en=s.backup&&uint(s.rollback,120)
- $('status').innerHTML=I('shield',17)+(en?'Mẫu phục hồi · '+esc(s.rollback)+' phút':'Chưa hẹn phục hồi')
+ $('status').innerHTML=I('shield',17)+(is6(s)?(s.backup?'Sao lưu · phục hồi thủ công':'Chưa bật sao lưu'):(en?'Mẫu phục hồi · '+esc(s.rollback)+' phút':'Chưa hẹn phục hồi'))
  $('messages').innerHTML=errors.map(x=>notice(x,true)).join('')+warnings.filter(x=>x.tab===tab&&!(tab===0&&!s.admin)).map(x=>notice(x,false)).join('')
  $('foot').innerHTML='<div class="end">'+(!errors.length?'<span class="ok">'+I('check',18)+'Thông số hợp lệ</span>':'')+'<div class="fill"></div>'+(tab>0?btn('go:'+(tab-1),'Quay lại'):'')+(tab<9?btn('go:'+(tab+1),'Tiếp theo · '+tabs[tab+1],'','btn primary'):btn('export','Xuất cấu hình','download','btn primary'))+'</div>'
 }
@@ -178,16 +182,16 @@ function result(download){
  if(errors.length){modal('Cần kiểm tra cấu hình',desc('Chọn một lỗi để đến mục cần sửa trước khi tạo mã.')+errors.map(v=>notice(v,true)).join(''));return}
  lastCode=build(s)
  const alerts=warnings.map(v=>notice(v,false)).join('')
- const privateData=s.backup||s.weekly||JSON.stringify(clean(s))!==JSON.stringify(s)
- const caution='<div class="notice">'+I('info')+'<div>Chỉ dùng cho RouterOS 7.20+ có cấu hình trống và tên cổng mặc định. Kiểm thử trên CHR hoặc thiết bị dự phòng trước. '+(privateData?'<strong>File và nội dung sao chép chứa mật khẩu rõ.</strong>':'')+'</div></div>'
+ const privateData=s.backup||s.weekly||JSON.stringify({...clean(s),ipv6Reviewed:s.ipv6Reviewed})!==JSON.stringify(s)
+ const caution='<div class="notice">'+I('info')+'<div>Chỉ dùng cho '+rosVersions[s.ros]+' có cấu hình trống và tên cổng mặc định. Kiểm thử trên CHR hoặc thiết bị dự phòng trước. '+(privateData?'<strong>File và nội dung sao chép chứa mật khẩu rõ.</strong>':'')+'</div></div>'
  const chapters=lastCode.trimEnd().split(/\n\n(?=# )/).filter(part=>part.includes('\n/')||part.includes('/system backup save'))
  const choices=['Mở đầu','Hệ thống','Cổng LAN','Địa chỉ LAN và VLAN','Quản trị và tường lửa','VPN và quy tắc chuyển tiếp','DNS và DHCP','WAN và định tuyến','Định tuyến theo kết nối','NAT','Băng thông và Hotspot','Kích hoạt và vận hành']
  const titles=['RouterKit','System','LAN ports','LAN and VLAN addressing','Management and firewall','VPN','DNS and DHCP','WAN and routing','Return traffic and policy routing','NAT','Queues and Hotspot','Enable interfaces']
  const selector='<label class="field">Phần mã hiển thị<select id="chapter"><option value="">Toàn bộ cấu hình</option>'+chapters.map((part,i)=>'<option value="'+i+'">'+choices[titles.findIndex(x=>part.startsWith('# '+x))]+'</option>').join('')+'</select></label>'
- const name=esc(s.identity)+'.rsc'
- modal(download?'Xuất cấu hình':'Mã RouterOS 7','<div class="row"><strong>'+name+'</strong><span class="hint" style="margin:0">'+lastCode.trim().split('\n').length+' dòng</span></div>'+caution+recoveryNote()+alerts+selector+'<div id="chapterHelp"></div>'+
+ const name=esc(s.identity)+(is6(s)?'-ros6':'')+'.rsc'
+ modal(download?'Xuất cấu hình '+rosVersions[s.ros]:'Mã '+rosVersions[s.ros],'<div class="row"><strong>'+name+'</strong><span class="hint" style="margin:0">'+lastCode.trim().split('\n').length+' dòng</span></div>'+caution+recoveryNote()+alerts+selector+'<div id="chapterHelp"></div>'+
  '<pre>'+lastCode.split('\n').map(l=>l.startsWith('#')?'<span>'+esc(l)+'</span>':esc(l)).join('\n')+'</pre>'+
- '<div class="end">'+btn('print','In')+btn('copy','Sao chép','copy')+btn('download','Tải file .rsc','download','btn primary')+'</div>'+hint('Lệnh kiểm tra sau khi tải file lên router')+'<code>/import file-name='+name+' verbose=yes dry-run</code>',true)
+ '<div class="end">'+btn('print','In')+btn('copy','Sao chép','copy')+btn('download','Tải file .rsc','download','btn primary')+'</div>'+(is6(s)?hint('RouterOS 6 không có dry-run. Chỉ kiểm tra file trên CHR 6.49.x hoặc thiết bị dự phòng đã sao lưu, không import vào router đang phục vụ.')+hint('Đảm bảo IPv6 đã được kiểm tra, giữ truy cập quản trị cục bộ.') :hint('Lệnh kiểm tra sau khi tải file lên router')+'<code>/import file-name='+name+' verbose=yes dry-run</code>'),true)
  $('chapter').onchange=e=>{
   const whole=e.target.value===''
   $('chapterHelp').innerHTML=whole?'':chapterAdvice(titles.findIndex(x=>chapters[Number(e.target.value)].startsWith('# '+x)))
@@ -204,12 +208,12 @@ function saveFile(name,text){
 }
 function help(){modal('Hướng dẫn sử dụng',`<ol>
  <li>Trên điện thoại, vuốt ngang thanh công cụ hoặc mở menu để tìm <b>Phân tích .rsc</b>, <b>So sánh</b>, <b>Sơ đồ mạng</b>, <b>Chi nhánh</b>, <b>WireGuard QR</b> và <b>Lab CHR</b>.</li>
- <li>Chọn đúng model, cổng và loại WAN. Vào <b>Nhập / Lưu</b> để dùng mẫu hEX S hoặc mở dự án cũ.</li>
- <li>Trong <b>WAN</b>, chọn dự phòng hoặc cân bằng tải và bật kiểm tra hai đích nếu cần. Với PCC, nhập tốc độ từng WAN. Xem <b>Sơ đồ mạng → Thử mất WAN</b> để kiểm tra phân bổ dự kiến.</li>
- <li>Giữ ít nhất một cổng LAN để quản trị. Kiểm tra tên cổng thực tế, gói Wi-Fi, phiên bản và device-mode của thiết bị.</li>
+ <li>Chọn phiên bản RouterOS 6.49.x hoặc 7.20+, model, cổng và loại WAN. Vào <b>Nhập / Lưu</b> để dùng mẫu hEX S hoặc mở dự án cũ.</li>
+ <li>Trong <b>WAN</b>, chọn dự phòng hoặc cân bằng tải và bật kiểm tra hai đích nếu dùng RouterOS 7 và cần. Với PCC, nhập tốc độ từng WAN. Xem <b>Sơ đồ mạng → Thử mất WAN</b> để kiểm tra phân bổ dự kiến.</li>
+ <li>Giữ ít nhất một cổng LAN để quản trị. Kiểm tra tên cổng thực tế, gói Wi-Fi, phiên bản và device-mode (RouterOS 7) của thiết bị.</li>
  <li>Chọn <b>Xem mã</b> để kiểm tra toàn bộ script. Chọn từng lỗi để quay lại chỉnh sửa. Dùng <b>Xuất cấu hình</b> và tải file .rsc.</li>
  <li>Sao lưu router đang dùng và tải bản sao về máy riêng. Script tạo mới bridge, DHCP, NAT và firewall. Không nhập chồng lên cấu hình đang hoạt động.</li>
- <li>Thử trên thiết bị sạch tại chỗ, ngắt WAN và đặt mật khẩu admin mạnh. Tải file lên Files trong WinBox rồi kiểm tra bằng lệnh dry-run trong cửa sổ xuất. Đối chiếu từng dòng trước khi import thật.</li>
+ <li>Thử trên thiết bị sạch tại chỗ, ngắt WAN và đặt mật khẩu admin mạnh. Tải file lên Files trong WinBox rồi đối chiếu từng dòng trước khi import. RouterOS 7 có dry-run; v6 chỉ thử trên thiết bị dự phòng hoặc CHR 6.49.x, không chạy thử trên router đang hoạt động.</li>
  <li>Kiểm tra đăng nhập, DHCP, Internet, cách ly VLAN và thử ngắt từng WAN. Nếu bật hẹn giờ, chỉ hủy lịch trên router sau khi kiểm tra thành công. Web không có kết nối trực tiếp với router.</li>
  </ol>`+desc('Biểu mẫu chỉ tồn tại trong tab hiện tại trừ hồ sơ lưu riêng trong mục Chi nhánh. Tải JSON trước khi làm mới hoặc đóng trang. RouterKit là công cụ độc lập.')+'<div class="end">'+btn('close','Đã hiểu','','btn primary')+'</div>')}
 function more(key){
@@ -261,6 +265,15 @@ document.addEventListener('change',async e=>{
   }
   delete el.dataset.previous
  }
+ if(p==='ros'){
+  const nextRos=el.value;el.value=s.ros
+  if(!Object.hasOwn(rosVersions,nextRos)||nextRos===s.ros)return
+  const nextModel=supportedModel(s.model,nextRos)?s.model:nextRos==='6'?'RB760iGS':'RB5009'
+  const next=defaults(nextModel,nextRos)
+  if(JSON.stringify(s)===JSON.stringify(defaults(s.model,s.ros))){s=next;render();return}
+  stage(next,'Chuyển sang '+rosVersions[nextRos]+' sẽ tạo biểu mẫu mới ('+devices[nextModel].name+'). Lưu JSON hiện tại trước nếu cần. Các thông số đã nhập sẽ bị thay thế khi xác nhận.')
+  return
+ }
  if(p==='model'){
   const next=el.value
   el.value=s.model
@@ -277,7 +290,7 @@ document.addEventListener('change',async e=>{
  }
 })
 function parse(data){
- try{const r=parseRsc(data,s.model);stage(r.state,'Đã đọc '+r.found.join(', ')+'. '+(r.skipped.length?'Bỏ qua hoặc chỉ đọc một phần '+r.skipped.join(', ')+'. ':'')+'Các thiết lập còn lại về mặc định. Kiểm tra lại VLAN, firewall, WAN và NAT trước khi xuất.')}
+ try{const r=parseRsc(data,s.model,s.ros);stage(r.state,'Đã đọc '+r.found.join(', ')+'. '+(r.skipped.length?'Bỏ qua hoặc chỉ đọc một phần '+r.skipped.join(', ')+'. ':'')+'Các thiết lập còn lại về mặc định. Kiểm tra lại VLAN, firewall, WAN và NAT trước khi xuất.')}
  catch(err){notify(err.message)}
 }
 document.addEventListener('click',async e=>{
@@ -298,15 +311,15 @@ document.addEventListener('click',async e=>{
  case 'guardfile':saveFile('RouterKit-protect.rsc',protection(s).join('\n')+'\n');break
  case 'checks':setDrawer(false);showChecks();break
  case 'close':$('modal').close();break
- case 'reset':setDrawer(false);stage(defaults(),'Các thay đổi chưa lưu sẽ mất. Thiết bị sẽ trở về mẫu RB5009.');break
- case 'preset':stage(preset(),'Dùng mẫu hEX S sẽ thay toàn bộ biểu mẫu. Cần nhập tài khoản và mật khẩu WAN 1.');break
+ case 'reset':setDrawer(false);stage(defaults(is6(s)?'RB760iGS':'RB5009',s.ros),'Các thay đổi chưa lưu sẽ mất. Giữ phiên bản RouterOS đang chọn và trở về mẫu mặc định.');break
+ case 'preset':stage(preset(s.ros),'Dùng mẫu hEX S sẽ thay toàn bộ biểu mẫu. Cần nhập tài khoản và mật khẩu WAN 1.');break
  case 'apply':if(staged){const t=staged;s=t;staged=null;go(tab>=10?0:tab)}break
  case 'port':portDialog(x);break
  case 'add':more(x);break
  case 'del':s[x].splice(Number(y),1);if(x==='wans'&&s.wans.length===1)s.mode='single';render();break
  case 'code':case 'export':result(a==='export');break
  case 'copy':try{await navigator.clipboard.writeText($('body').querySelector('pre').textContent);notify('Đã sao chép mã RouterOS.')}catch{const r=document.createRange();r.selectNodeContents($('body').querySelector('pre'));getSelection().removeAllRanges();getSelection().addRange(r);notify('Đã chọn mã. Dùng lệnh sao chép trên thiết bị.')}break
- case 'download':saveFile(s.identity+'.rsc',lastCode);break
+ case 'download':saveFile(s.identity+(is6(s)?'-ros6':'')+'.rsc',lastCode);break
  case 'print':window.print();break
  case 'save':saveFile('RouterKit-'+s.model+'.json',JSON.stringify({format:'routerkit-3',project:clean(s)},null,2));break
  case 'open':$('jsonfile').click();break
@@ -324,7 +337,7 @@ $('modal').addEventListener('close',()=>{staged=null;lastCode='';$('body').repla
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.classList.contains('open'))setDrawer(false)})
 render()
 function recoveryNote(){
- if(!s.backup||!uint(s.rollback,120))return ''
+ if(is6(s)||!s.backup||!uint(s.rollback,120))return ''
  return '<div class="restore"><h3>'+I('shield')+'Chờ xác nhận khoảng '+s.rollback+' phút</h3>'+desc('Sau khi import, router sẽ thử phục hồi bản sao và khởi động lại nếu chưa hủy lịch. Kiểm tra truy cập WinBox, DHCP và Internet rồi chạy riêng lệnh dưới đây trong Terminal của router.')+'<div class="row"><code>'+esc(confirmCommand)+'</code>'+btn('confirmcopy','Chép lệnh','copy','link')+'</div>'+desc('Nút chỉ sao chép, không hủy lịch trên router. Bộ đếm trên router chạy mỗi 30 giây và bắt đầu lại nếu router khởi động lại.')+'</div>'
 }
 async function copyText(value){
@@ -332,19 +345,19 @@ async function copyText(value){
  catch{const node=[...($('modal').open?$('body'):document).querySelectorAll('.restore code,.snippet pre')].find(n=>n.textContent===value);if(node){const r=document.createRange();r.selectNodeContents(node);getSelection().removeAllRanges();getSelection().addRange(r)}notify('Dùng lệnh sao chép trên thiết bị.')}
 }
 function showProtection(){
- if(!s.backup||!uint(s.rollback,120,0)){notify('Bật sao lưu và chọn 0–120 phút.');return}
+ if(!s.backup||!uint(s.rollback,120,0)||is6(s)&&s.rollback!=='0'){notify(is6(s)?'Bật sao lưu; RouterOS 6 không hỗ trợ lịch tự phục hồi.':'Bật sao lưu và chọn 0–120 phút.');return}
  modal('Bảo vệ trước khi thay đổi',desc('Chỉ dùng file bảo vệ riêng nếu anh định chỉnh thủ công trên router hiện có. File cấu hình tổng đã chứa bước này. Không chạy cả hai trên cùng thiết bị.')+recoveryNote()+
- '<div class="notice">Giữ file riêng tư vì chứa khóa mã hóa. Trước khi sửa, kiểm tra file .backup, quyền Scheduler, dung lượng và xác nhận bộ đếm run-count tăng. Chưa kiểm chứng trên thiết bị thật.</div><pre>'+esc(protection(s).join('\n'))+'</pre><div class="end">'+btn('guardfile','Tải file bảo vệ','download','btn primary')+'</div>',true)
+ '<div class="notice">'+(is6(s)?'Giữ file riêng tư vì chứa khóa mã hóa. Kiểm tra file .backup, dung lượng và lưu bản sao ngoài router; chỉ phục hồi thủ công. Chưa nghiệm thu trên RouterOS 6 thật.':'Giữ file riêng tư vì chứa khóa mã hóa. Trước khi sửa, kiểm tra file .backup, quyền Scheduler, dung lượng và xác nhận bộ đếm run-count tăng. Chưa kiểm chứng trên thiết bị thật.')+'</div><pre>'+esc(protection(s).join('\n'))+'</pre><div class="end">'+btn('guardfile','Tải file bảo vệ','download','btn primary')+'</div>',true)
 }
 function showChecks(){
  const {errors,warnings}=validate(s)
  const ps=names(s.model).filter(p=>active(s,p)==='lan')
- const lines=['/system device-mode print','/system scheduler print proplist=name,disabled,run-count,next-run where name="rk-restore"','/file print where name~"rk-before-"','/interface bridge port print','/ip address print','/ip dhcp-server print','/ip route print where dst-address=0.0.0.0/0','/ping 1.1.1.1 count=4','/ping example.com count=4']
+ const lines=[...(is6(s)?['/system resource print','/system package print']:['/system device-mode print','/system scheduler print proplist=name,disabled,run-count,next-run where name="rk-restore"']),'/file print where name~"rk-before-"','/interface bridge port print','/ip address print','/ip dhcp-server print','/ip route print where dst-address=0.0.0.0/0','/ping 1.1.1.1 count=4','/ping example.com count=4']
  modal('Kiểm tra & phục hồi',desc('Đây là hướng dẫn thao tác tại router. Trang web không theo dõi phiên import hay trạng thái thiết bị.')+
  (errors.length?errors.map(e=>notice(e,true)).join(''):'<div class="ok">'+I('check')+'Đã kiểm tra thông số trong biểu mẫu</div>')+
  warnings.map(v=>notice(v,false)).join('')+
- '<h3>Trước khi thay đổi</h3>'+desc('Tải một bản sao lưu riêng về máy. Chuẩn bị truy cập cục bộ, kiểm tra phiên bản, tên cổng, quyền Scheduler và device-mode. Chỉ dùng file tổng với cấu hình trống. Bản sao khi đó cũng là cấu hình trống.')+
- '<ol><li>Cắm máy quản trị vào '+esc(ps.join(', ')||'cổng LAN hợp lệ')+'. Thử mở một phiên WinBox mới tại <b>'+esc(s.lan.ip.split('/')[0])+':'+esc(s.winPort)+'</b>.</li><li>Kiểm tra địa chỉ DHCP, phân giải DNS, Internet và VLAN khách. Với nhiều WAN, thử ngắt từng đường khi có kết nối quản trị dự phòng.</li><li>Đối chiếu file sao lưu và lịch khôi phục trên router trước khi xác nhận.</li></ol><pre>'+esc(lines.join('\n'))+'</pre>'+recoveryNote()+'<h3>Trường hợp mất kết nối</h3>'+desc('Nếu lịch đã chạy, giữ nguồn và chờ hết thời gian cộng thêm một chu kỳ 30 giây và thời gian khởi động. Sau đó thử IP và tài khoản cũ. Nếu không khôi phục được, truy cập tại chỗ, chọn đúng bản .backup của chính router trong Files → Restore và dùng khóa trong file .rsc đã xuất. Lịch chỉ thử phục hồi một lần.')+'<div class="end">'+(s.backup?btn('protect','File bảo vệ riêng','shield'):'')+btn('close','Đóng','','btn primary')+'</div>',true)
+ '<h3>Trước khi thay đổi</h3>'+desc('Tải một bản sao lưu riêng về máy. Chuẩn bị truy cập cục bộ, kiểm tra phiên bản, tên cổng; với v7 kiểm tra Scheduler và device-mode, v6 kiểm tra gói IPv6. Chỉ dùng file tổng với cấu hình trống. Bản sao khi đó cũng là cấu hình trống.')+
+ '<ol><li>Cắm máy quản trị vào '+esc(ps.join(', ')||'cổng LAN hợp lệ')+'. Thử mở một phiên WinBox mới tại <b>'+esc(s.lan.ip.split('/')[0])+':'+esc(s.winPort)+'</b>.</li><li>Kiểm tra địa chỉ DHCP, phân giải DNS, Internet và VLAN khách. Với nhiều WAN, thử ngắt từng đường khi có kết nối quản trị dự phòng.</li><li>Đối chiếu file sao lưu và lịch khôi phục (nếu có) trên router trước khi xác nhận.</li></ol><pre>'+esc(lines.join('\n'))+'</pre>'+recoveryNote()+'<h3>Trường hợp mất kết nối</h3>'+desc(is6(s)?'RouterOS 6: không có lịch tự khôi phục trong hồ sơ này. Dùng truy cập tại chỗ, chọn đúng bản .backup của chính router và khóa mã hóa, phục hồi thủ công theo tài liệu MikroTik.':'Nếu lịch đã chạy, giữ nguồn và chờ hết thời gian cộng thêm một chu kỳ 30 giây và thời gian khởi động. Sau đó thử IP và tài khoản cũ. Nếu không khôi phục được, truy cập tại chỗ, chọn đúng bản .backup của chính router trong Files → Restore và dùng khóa trong file .rsc đã xuất. Lịch chỉ thử phục hồi một lần.')+'<div class="end">'+(s.backup?btn('protect','File bảo vệ riêng','shield'):'')+btn('close','Đóng','','btn primary')+'</div>',true)
 }
 function chapterAdvice(i){
  const tips=[
@@ -361,7 +374,7 @@ function chapterAdvice(i){
  'Kiểm tra độ trễ khi tải nặng, CPU và khả năng đăng nhập Hotspot.',
  'Kiểm tra Internet, trạng thái Netwatch và xác nhận cấu hình sau cùng.'
  ]
- return desc((tips[i]||'')+' Nếu có lỗi, dừng các bước tiếp theo và kiểm tra lịch khôi phục.')
+ return desc((is6(s)&&i===0?'Kiểm tra bản .backup và giữ bản sao ngoài router.':tips[i]||'')+(is6(s)?' Nếu có lỗi, dừng và phục hồi thủ công khi cần.':' Nếu có lỗi, dừng các bước tiếp theo và kiểm tra lịch khôi phục.'))
 }
 function renderSnippet(){
  if(!$('inline')?.open)return

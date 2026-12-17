@@ -4,11 +4,19 @@ Phiên bản ngoại tuyến, không đăng nhập và không có khu vực Cấ
 
 **GitHub Pages:** Khi triển khai từ nhánh main (thư mục /root), trang index.html sẽ tự mở công cụ dist/index.html.
 
-Công cụ tạo cấu hình IPv4 cho MikroTik RouterOS 7.20 trở lên, dùng tiếng Việt.
+Công cụ tạo cấu hình IPv4 cho MikroTik RouterOS 6.49.x và 7.20 trở lên (mặc định), dùng tiếng Việt.
 
 ## Chạy web
 
 Mở index.html trong thư mục chứa các tệp web (dist trong repository). Có thể đặt toàn bộ tệp web trên máy chủ HTTP tĩnh. Không cần Node.js để chạy. Trong bản ZIP đã giải nén, mục tải mã nguồn chỉ hoạt động nếu có sẵn RouterKit-OS7.zip cùng thư mục.
+
+## Chọn RouterOS 6.49.x hoặc 7.20+
+
+- Tại **Thiết bị & cổng → Phiên bản RouterOS**, chọn phiên bản đang chạy trên router. Hồ sơ 6.49.x lọc các model hiện có: hEX S (RB760iGS), hEX (RB750Gr3), RB4011 và CCR2004 (1G-12S+2XS; chỉ thiết bị đã chạy v6). Không dùng chức năng này để hạ cấp RouterOS 7. Chọn phiên bản trước khi nhập cấu hình; đổi phiên bản hoặc model sẽ khởi tạo lại biểu mẫu, cần lưu dự án trước.
+- Hồ sơ v6 có WAN DHCP/PPPoE/IP tĩnh, một WAN hoặc nhiều WAN PCC/Failover, LAN/VLAN, DHCP server, DNS, firewall/NAT IPv4, giới hạn băng thông, L2TP/IPsec server, Netwatch ICMP cơ bản và sao lưu. Với nhiều WAN, DHCP/IP tĩnh yêu cầu các mạng và gateway khác nhau; kiểm tra thực tế vì gateway trả lời không đảm bảo có Internet.
+- Bộ sinh v6 dùng `routing-mark`, NTP IPv4 `primary-ntp`/`secondary-ntp` và cú pháp FastTrack/Netwatch tương ứng. Xuất file có hậu tố `-ros6.rsc` và kiểm tra phiên bản trước khi thay đổi. Import .rsc có header v6 sẽ chọn hồ sơ v6; JSON lưu phiên bản RouterOS.
+- Các cấu hình chưa triển khai cho v6 bị chặn: ECMP, định tuyến đệ quy hai đích/WAN, LTE, WiFi/CAPsMAN legacy, VPN client theo VLAN, Telegram và khôi phục tự động. WireGuard, Back to Home và CAKE thuộc hồ sơ v7. Mục Lab CHR tự động chỉ dùng cho v7.
+- Cần tự kiểm tra gói IPv6 và firewall IPv6 (hoặc tắt gói IPv6 nếu không dùng), xác nhận tại Bảo mật trước khi xuất. Xác nhận không được lưu trong JSON. Kiểm tra gói tùy chọn cho dịch vụ, tài khoản quản trị, WinBox, tên cổng, sao lưu và mạng thực tế trước khi import. RouterOS 6 không có import dry-run; thử riêng trên CHR 6.49.x hoặc router dự phòng sạch, không nhập chồng vào thiết bị đang vận hành. Các kiểm thử v6 hiện chỉ kiểm tra sinh lệnh và giao diện; chưa nghiệm thu trên CHR/router thật.
 
 ## Công cụ 3.0
 
@@ -43,12 +51,12 @@ Trên điện thoại, vuốt ngang thanh công cụ hoặc mở menu. Ảnh thi
 2. Kiểm tra cổng LAN quản trị, dải DHCP, VLAN và firewall. Khi tắt kiểm tra hai đích, chế độ WAN dự phòng dùng trạng thái PPPoE và kiểm tra gateway cho DHCP hoặc IP tĩnh. Một gateway trả lời ping không đảm bảo có Internet. PCC chia kết nối, không gộp tốc độ một phiên.
 3. Xem mã, kiểm tra theo từng phần và tải file .rsc. File, bản in và clipboard có thể chứa mật khẩu rõ. Dự án JSON bỏ qua mật khẩu và khóa chia sẻ, vẫn chứa thông tin mạng. Bảo vệ tất cả những tệp này.
 4. Sao lưu router và tải bản sao về máy tính trước khi thay đổi. Thử trước trên CHR có cổng tương ứng hoặc thiết bị thử. Dùng cấu hình trống, tên cổng mặc định, ngắt kết nối WAN, đặt mật khẩu quản trị mạnh và chuẩn bị truy cập cục bộ. Không nhập chồng, không chạy lại nhiều lần. Đọc quy trình xác nhận bên dưới.
-5. Đưa file vào Files của WinBox và kiểm tra bằng lệnh dry-run hiển thị khi xuất. Đối chiếu lại cấu hình với phiên bản, gói cài đặt và device-mode. Dry-run không xác nhận kết nối thực tế. Chỉ áp dụng sau khi kiểm tra. Kiểm tra WinBox, địa chỉ LAN, VLAN, DNS, Internet, VPN và tình huống mất từng đường truyền.
+5. Đưa file vào Files của WinBox trên thiết bị thử và đối chiếu với phiên bản, gói cài đặt. Với RouterOS 7, kiểm tra device-mode và dùng dry-run hiển thị khi xuất; dry-run không xác nhận kết nối thực tế. Với RouterOS 6, không có dry-run, cần thử riêng trên CHR hoặc router dự phòng. Chỉ áp dụng sau khi kiểm tra. Kiểm tra WinBox, địa chỉ LAN, VLAN, DNS, Internet, VPN và tình huống mất từng đường truyền.
 6. Đọc .rsc cũ chỉ chuyển một phần thông số cơ bản. Dùng JSON để mở lại dự án RouterKit. Khi đổi model cần kiểm tra các cổng và WAN được đặt lại.
 
 ## Tự khôi phục khi chưa xác nhận
 
-Chức năng này tạo lệnh cho RouterOS, đã thử trên CHR 7.20.8 với mẫu một WAN, chưa thử trên phần cứng. Không dựa vào cơ chế này như phương án cứu hộ duy nhất. Đóng trang, mất Wi-Fi hoặc bấm nút chép không hủy lịch.
+Chức năng tự khôi phục chỉ dùng hồ sơ RouterOS 7; RouterOS 6 chỉ tạo bản sao lưu để khôi phục thủ công. Chức năng này tạo lệnh cho RouterOS, đã thử trên CHR 7.20.8 với mẫu một WAN, chưa thử trên phần cứng. Không dựa vào cơ chế này như phương án cứu hộ duy nhất. Đóng trang, mất Wi-Fi hoặc bấm nút chép không hủy lịch.
 
 - Cấu hình tổng có bước bảo vệ ngay đầu. Trên router trống, bản sao cũng là cấu hình trống. Để bảo vệ router đang vận hành trước khi chỉnh thủ công, chỉ tải file bảo vệ riêng trong mục Kiểm tra & phục hồi. Không chạy cả hai.
 - Mặc định 10 phút, có thể chọn 1–120 phút hoặc 0 để chỉ sao lưu. Dự án cũ V1 mở với thời hạn 0 để tránh tự khởi động lại ngoài ý muốn.
@@ -64,6 +72,8 @@ Nếu không có xác nhận, sau khoảng thời gian đã chọn cộng tối 
 
 ## Phạm vi
 
+Các tính năng dưới đây mô tả hồ sơ RouterOS 7. Giới hạn riêng của v6 được nêu ở mục Chọn RouterOS.
+
 - ECMP và PCC cho nhiều đường truyền, LTE yêu cầu có lte1. Đổi tên cổng thủ công trên router có thể làm script không phù hợp.
 - Chính sách định tuyến qua WireGuard hoặc L2TP áp dụng cho VLAN đã chọn. Các truy vấn DNS do router tạo vẫn theo tuyến chính. Kiểm tra đường rò và quyền truy cập bằng thiết bị thật.
 - Cấu hình CAPsMAN hướng tới CAP Wi-Fi 6 dùng WiFi của MikroTik. Cần cấu hình thêm phía CAP và switch. Back to Home yêu cầu phần cứng, phiên bản và kết nối Cloud hỗ trợ.
@@ -72,7 +82,7 @@ Nếu không có xác nhận, sau khoảng thời gian đã chọn cộng tối 
 
 ## Kiểm thử
 
-Chạy `node test.cjs` và `node test3.cjs` trên Node.js 20+ để kiểm tra bộ sinh lệnh. Bộ kiểm thử không thực thi lệnh trong hệ điều hành RouterOS.
+Chạy `node test.cjs`, `node test3.cjs`, `node test-nav.cjs` và `node test-ros6.cjs` trên Node.js 20+ để kiểm tra bộ sinh lệnh. Bộ kiểm thử không thực thi lệnh trong hệ điều hành RouterOS.
 
 ## Tài liệu đối chiếu MikroTik
 
@@ -84,3 +94,5 @@ Chạy `node test.cjs` và `node test3.cjs` trên Node.js 20+ để kiểm tra b
 - [Backup](https://help.mikrotik.com/docs/spaces/ROS/pages/40992852/Backup)
 - [Scheduler](https://help.mikrotik.com/docs/spaces/ROS/pages/40992881/Scheduler)
 - [Device mode](https://help.mikrotik.com/docs/spaces/ROS/pages/93749258/Device-mode)
+
+- [MikroTik — Upgrading to v7](https://help.mikrotik.com/docs/spaces/ROS/pages/115736772/Upgrading+to+v7)

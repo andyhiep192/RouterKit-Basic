@@ -51,10 +51,11 @@ function fleetPage(){
  try{rows=validatedProfiles(profiles())}catch(e){return section('folder','Kho thiết bị',desc(esc(e.message)))}
  const branches=[...new Set(rows.map(r=>r.branch))]
  return section('folder','Lưu phiên bản cấu hình',desc('Lưu riêng từng router theo chi nhánh trên trình duyệt này. Không lưu mật khẩu, khóa riêng hay token. Khi mở lại, nhập các bí mật và kiểm tra trước khi xuất.')+
- grid(textEntry('branch','Tên chi nhánh',state3.branch,'Ví dụ CHXD Túy Loan'),'<div class="fleetDevice"><b>'+esc(s.identity)+'</b>'+desc(esc(devices[s.model].name)+' · '+esc(s.lan.ip))+'</div>')+'<div class="end">'+suiteBtn('savebranch','Lưu phiên bản','save','btn primary')+'</div>')+
- section('router',branches.length+' chi nhánh · '+rows.length+' phiên bản','<div class="tools">'+picker('catalogFile','Nhập kho')+suiteBtn('allbranches','Tải kho JSON','download')+'</div>'+(rows.length?branches.map(b=>'<h3 class="branchTitle">'+esc(b)+'</h3>'+rows.filter(r=>r.branch===b).map(r=>{const st=r.data.project;return '<div class="profile"><img src="'+photo(st.model)+'" alt=""><div><b>'+esc(st.identity)+'</b>'+desc(esc(st.model)+' · '+st.wans.length+' WAN · '+esc(st.lan.ip))+hint(formatDate(r.time))+'</div><div class="tools">'+suiteBtn('load:'+r.id,'Mở','folder')+suiteBtn('version:'+r.id,'So với hiện tại','','link')+suiteBtn('delete:'+r.id,'Xóa','','link delete')+'</div></div>'}).join('')).join(''):desc('Chưa có hồ sơ. Đặt tên ở trên để lưu cấu hình đang mở.'))+hint('Kho dùng cho quản lý hồ sơ ngoại tuyến. Tải JSON trước khi đổi máy hoặc xóa dữ liệu trình duyệt.'))
+ grid(textEntry('branch','Tên chi nhánh',state3.branch,'Ví dụ CHXD Túy Loan'),'<div class="fleetDevice"><b>'+esc(s.identity)+'</b>'+desc(esc(devices[s.model].name)+' · '+esc(rosVersions[s.ros])+' · '+esc(s.lan.ip))+'</div>')+'<div class="end">'+suiteBtn('savebranch','Lưu phiên bản','save','btn primary')+'</div>')+
+ section('router',branches.length+' chi nhánh · '+rows.length+' phiên bản','<div class="tools">'+picker('catalogFile','Nhập kho')+suiteBtn('allbranches','Tải kho JSON','download')+'</div>'+(rows.length?branches.map(b=>'<h3 class="branchTitle">'+esc(b)+'</h3>'+rows.filter(r=>r.branch===b).map(r=>{const st=r.data.project;return '<div class="profile"><img src="'+photo(st.model)+'" alt=""><div><b>'+esc(st.identity)+'</b>'+desc(esc(st.model)+' · '+esc(rosVersions[st.ros])+' · '+st.wans.length+' WAN · '+esc(st.lan.ip))+hint(formatDate(r.time))+'</div><div class="tools">'+suiteBtn('load:'+r.id,'Mở','folder')+suiteBtn('version:'+r.id,'So với hiện tại','','link')+suiteBtn('delete:'+r.id,'Xóa','','link delete')+'</div></div>'}).join('')).join(''):desc('Chưa có hồ sơ. Đặt tên ở trên để lưu cấu hình đang mở.'))+hint('Kho dùng cho quản lý hồ sơ ngoại tuyến. Tải JSON trước khi đổi máy hoặc xóa dữ liệu trình duyệt.'))
 }
 function qrPage(){
+ if(is6(s))return section('key','WireGuard QR',desc('WireGuard không có trên RouterOS 6.49.x. Dùng L2TP/IPsec hoặc chọn hồ sơ RouterOS 7 nếu router đang chạy v7.'),btn('go:6','Mở VPN','key','link'));
  const net=subnet(s.wgIp)
  const free=net?Array.from({length:Math.min(net.hi-net.lo-1,205)},(_,i)=>dotted(net.lo+1+i)).find(x=>x!==net.a&&!s.peers.some(p=>p.ip===x)):''
  return section('key','WireGuard cho iPhone',desc('Tạo khóa X25519 và QR ngay trong trình duyệt. Mỗi lần tạo dùng một khóa mới. Không gửi ảnh QR hoặc file .conf cho người khác.')+
@@ -66,6 +67,7 @@ function qrPage(){
  '<div id="phoneOutput"></div>'+section('lock','Cách kết nối',desc('Cài ứng dụng WireGuard trên iPhone. Mở QR trên màn hình khác rồi quét trong ứng dụng. Nếu đang dùng chính iPhone, tải .conf và nhập từ Tệp. Khóa riêng của client chỉ có trong QR và file .conf.'))
 }
 async function generatePhone(){
+ if(is6(s))throw Error('WireGuard cần RouterOS 7.')
  const val=k=>$(k).value.trim(),host=val('endpoint'),port=val('listen'),address=val('clientip'),dns=val('clientdns'),existing=val('qrMode')==='active'
  const lan=subnet(s.lan.ip),net=subnet(s.wgIp),all=val('scope')==='all'
  if(!lan||!net?.has(address)||net.a===address||s.peers.some(p=>p.ip===address))throw Error('IP peer phải còn trống trong dải WireGuard và khác IP router.')
@@ -111,6 +113,7 @@ function updateSim(){
  $('simResult').innerHTML=links.some(Boolean)?'<div class="ratios">'+split.map((r,i)=>'<div><b>WAN '+(i+1)+'</b><progress max="100" value="'+r+'"></progress><strong>'+Number(r.toFixed(1))+'%</strong>'+desc(!links[i]?'Mất kết nối':r?'Đang nhận kết nối':'Dự phòng')+'</div>').join('')+'</div>':'<div class="notice error">Không còn WAN khả dụng.</div>'
 }
 function labPage(){
+ if(is6(s))return section('pulse','Thử mất kết nối WAN',desc('Mô phỏng tỷ lệ kết nối của hồ sơ RouterOS 6.49.x, không phải kiểm tra trực tiếp router.'),suiteBtn('simulation','Mở mô phỏng','pulse','btn primary'))+section('code','Kiểm tra CHR 6.49.x',desc('Gói CHR tự động của RouterKit sử dụng dry-run v7. Với v6, chỉ thử trên CHR 6.49.x sạch hoặc thiết bị dự phòng, ngắt WAN, sao lưu và kiểm tra từng bước. Chưa nghiệm thu tự động.'));
  const pkg=state3.lab,r=state3.report
  return section('pulse','Thử mất kết nối WAN',desc('Chế độ hiện tại · '+esc(modes[s.mode]))+'<div class="tools">'+btn('go:1','Chỉnh WAN','globe')+suiteBtn('simulation','Mở mô phỏng','pulse','btn primary')+'</div>')+
  section('code','Kiểm tra trên MikroTik CHR',desc('Máy ảo chạy trên PC qua QEMU. Trang này tạo gói thử và đọc kết quả, không tự kết nối router. File thử thay các bí mật bằng giá trị mẫu, vẫn giữ địa chỉ mạng và tên thiết bị.')+
@@ -119,7 +122,7 @@ function labPage(){
  (pkg?section('shield','Gói đang đối chiếu',desc(pkg.ports+' cổng CHR · '+pkg.rsc.split('\n').length+' dòng · Đối chiếu gói đã tạo, độc lập với chỉnh sửa mới trong biểu mẫu.')+
  (r?'<div class="'+(r.syntax?'ok':'notice error')+'">CHR '+esc(r.version)+' · '+(r.syntax?'Không phát hiện lỗi cú pháp.':'Kiểm tra lệnh gần dòng '+esc(r.line||'?')+'.')+'</div><code>'+esc(r.sha256)+'</code>':hint('Chưa có báo cáo cho gói này.'))):'')+
  section('check','Kết quả thử mẫu trên CHR 7.20.8',desc('Đây là bài thử của phiên bản 3.0 trong mạng cách ly, độc lập với cấu hình anh đang mở.')+
- '<div class="finding"><b>Tự khôi phục</b><div>Hết hạn xác nhận, router ảo khởi động lại, trở về tên cũ và xóa IP thử cùng lịch hẹn.</div></div><div class="finding"><b>Hai WAN</b><div>Đã nhập mẫu PPPoE và DHCP, PCC 3:1, VLAN 88, WireGuard và CAKE.</div></div><div class="finding"><b>Chuyển tuyến</b><div>WAN 1 IP tĩnh → WAN 2 DHCP → WAN 1. Hai đích ping WAN 1 mất phản hồi rồi hoạt động lại. Gateway vẫn trả lời ARP.</div></div>'+hint('Có thể chạy lại bài thử chuyển tuyến trên Linux với tests/wan-check.py trong bộ mã nguồn.'))
+ '<div class="finding"><b>Tự khôi phục</b><div>Hết hạn xác nhận, router ảo khởi động lại, trở về tên cũ và xóa IP thử cùng lịch hẹn.</div></div><div class="finding"><b>Hai WAN</b><div>Đã nhập mẫu PPPoE và DHCP, PCC 3:1, VLAN 88, WireGuard và CAKE.</div></div><div class="finding"><b>Chuyển tuyến</b><div>WAN 1 IP tĩnh → WAN 2 DHCP → WAN 1. Hai đích ping WAN 1 mất phản hồi rồi hoạt động lại. Gateway vẫn trả lời ARP.</div></div>'+hint('Mẫu kiểm thử nội bộ không có trong bản Public.'))
 }
 function compareVersion(row){
  const changes=[]

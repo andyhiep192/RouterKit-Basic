@@ -8,6 +8,12 @@ const devices={
  'hAP ax³':{name:'hAP ax³ (C53UiG+5HPaxD2HPaxD)',eth:5,sfp:[],wifi:true,fast:true},
  CCR2004:{name:'CCR2004-1G-12S+2XS',eth:1,sfp:[...Array.from({length:12},(_,i)=>'sfp-sfpplus'+(i+1)),'sfp28-1','sfp28-2']}
 }
+// Explicit generation targets. RouterOS 6.49.x is the legacy IPv4 profile.
+const rosVersions={'7':'RouterOS 7.20+','6':'RouterOS 6.49.x'}
+const ros6Models=['RB760iGS','RB750Gr3','RB4011','CCR2004']
+const is6=s=>s.ros==='6'
+const supportedModel=(model,ros)=>Object.hasOwn(devices,model)&&Object.hasOwn(rosVersions,ros)&&(ros!=='6'||ros6Models.includes(model))
+const modelList=ros=>Object.entries(devices).filter(([k])=>supportedModel(k,ros))
 function names(model){const d=devices[model];return [...Array.from({length:d.eth},(_,i)=>'ether'+(i+1)),...d.sfp]}
 const wan=(port='ether1',type='dhcp')=>({port,type,mbps:'100',probeA:'',probeB:'',label:'',apn:'internet',user:'',password:'',ip:'',gateway:'',tag:''})
 const net=(ip='192.168.88.1/24')=>({ip,dhcp:true,start:ip.split('.').slice(0,3).join('.')+'.10',end:ip.split('.').slice(0,3).join('.')+'.250'})
@@ -17,10 +23,10 @@ const roles=model=>Object.fromEntries(names(model).map(p=>[p,role()]))
 const wifiRow=()=>({ssid:'',wifiPass:'',band:'both',vid:'',guest:false})
 const tunnelRow=()=>({name:'',type:'wg',host:'',port:'51820',ip:'',privateKey:'',key:'',user:'',password:'',psk:''})
 const samples={extraSSIDs:wifiRow(),tunnels:tunnelRow(),wans:wan(),vlans:vlan(),leases:{mac:'',ip:'',name:''},records:{name:'',ip:''},forwards:{name:'',protocol:'tcp',ext:'',ip:'',int:'',source:''},queues:{name:'',target:'',up:'10',down:'50'},watch:{name:'',host:'1.1.1.1',interval:'60'},peers:{key:'',ip:'10.77.0.2'}}
-const defaults=(model='RB5009')=>({model,identity:'MikroTik-'+model.replace('hAP ax²','ax2').replace('hAP ax³','ax3'),zone:'Asia/Ho_Chi_Minh',rollback:'10',bridge:'bridge-lan',nextId:'',strict:false,guard:true,sshFrom:'',winFrom:'',discovery:true,btest:false,upnp:false,telnet:false,ftp:false,www:false,api:false,apiSSL:false,
- country:'Vietnam',band:'both',vid:'',guest:false,extraSSIDs:[],wgPrivate:'',l2addr:'10.78.0.1',l2pool:'10.78.0.10-10.78.0.250',bth:false,bthUsers:'',tunnels:[],qos:'off',qUp:'45',qDown:'90',snmp:false,community:'',snmpFrom:'',botToken:'',chat:'',ntp:'time.cloudflare.com, pool.ntp.org',admin:'',backup:true,
- roles:roles(model),mode:'single',health:false,wans:[wan()],lan:net(),vlans:[],dns:'1.1.1.1, 8.8.8.8',duration:'12h',force:false,doh:'off',leases:[],records:[],fast:true,ping:false,ssh:true,sshPort:'22',winPort:'8291',mac:true,ipv6:'block',wifi:false,ssid:'MikroTik',wifiPass:'',caps:false,wg:false,wgPort:'13231',wgIp:'10.77.0.1/24',wgLan:true,peers:[],l2tp:false,psk:'',vpnUser:'',vpnPass:'',masq:true,hairpin:false,forwards:[],queues:[],hotspot:false,hotId:'',hotUser:'',hotPass:'',ddns:false,weekly:false,syslog:'',watch:[]})
-function preset(){let s=defaults('RB760iGS');s.lan=net('172.16.99.1/24');s.wans=[wan('ether1','pppoe'),wan('ether2')];s.mode='fail';s.winPort='18899';return s}
+const defaults=(model='RB5009',ros='7')=>({model,ros,ipv6Reviewed:false,identity:'MikroTik-'+model.replace('hAP ax²','ax2').replace('hAP ax³','ax3'),zone:'Asia/Ho_Chi_Minh',rollback:ros==='6'?'0':'10',bridge:'bridge-lan',nextId:'',strict:false,guard:true,sshFrom:'',winFrom:'',discovery:true,btest:false,upnp:false,telnet:false,ftp:false,www:false,api:false,apiSSL:false,
+ country:'Vietnam',band:'both',vid:'',guest:false,extraSSIDs:[],wgPrivate:'',l2addr:'10.78.0.1',l2pool:'10.78.0.10-10.78.0.250',bth:false,bthUsers:'',tunnels:[],qos:'off',qUp:'45',qDown:'90',snmp:false,community:'',snmpFrom:'',botToken:'',chat:'',ntp:ros==='6'?'':'time.cloudflare.com, pool.ntp.org',admin:'',backup:true,
+ roles:roles(model),mode:'single',health:false,wans:[wan()],lan:net(),vlans:[],dns:'1.1.1.1, 8.8.8.8',duration:'12h',force:false,doh:'off',leases:[],records:[],fast:true,ping:false,ssh:true,sshPort:'22',winPort:'8291',mac:true,ipv6:ros==='6'?'manual':'block',wifi:false,ssid:'MikroTik',wifiPass:'',caps:false,wg:false,wgPort:'13231',wgIp:'10.77.0.1/24',wgLan:true,peers:[],l2tp:false,psk:'',vpnUser:'',vpnPass:'',masq:true,hairpin:false,forwards:[],queues:[],hotspot:false,hotId:'',hotUser:'',hotPass:'',ddns:false,weekly:false,syslog:'',watch:[]})
+function preset(ros='7'){let s=defaults('RB760iGS',ros);s.lan=net('172.16.99.1/24');s.wans=[wan('ether1','pppoe'),wan('ether2')];s.mode='fail';s.winPort='18899';return s}
 const modes={ecmp:'Cân bằng tải (ECMP)',single:'Một WAN',fail:'Dự phòng (Failover)',pcc:'Cân bằng tải (PCC)'}
 const zones=['Asia/Ho_Chi_Minh','Asia/Bangkok','Asia/Singapore','Asia/Tokyo','Asia/Shanghai','Asia/Hong_Kong','Asia/Seoul','Europe/London','America/Los_Angeles','Etc/UTC']
 const list=x=>x.split(',').map(s=>s.trim()).filter(Boolean)
@@ -38,13 +44,18 @@ const unique=(items)=>new Set(items).size===items.length
 const domain=x=>x.length<=253&&x.split('.').every(t=>/^[a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?$/.test(t))
 const q=x=>'"'+x.replace(/[\\$"]/g,c=>'\\'+c)+'"'
 const active=(s,p)=>s.wans.some(w=>w.type!=='lte'&&w.port===p)?'wan':s.roles[p].type
-const canFast=s=>s.fast&&!s.tunnels.length&&s.qos==='off'&&s.mode==='single'&&!s.queues.length&&!s.hotspot
+const canFast=s=>s.fast&&!(is6(s)&&s.l2tp)&&!s.tunnels.length&&s.qos==='off'&&s.mode==='single'&&!s.queues.length&&!s.hotspot
 const hostIn=(s,x)=>subnet(s.lan.ip)?.has(x)&&x!==subnet(s.lan.ip).a
 const secretFields=['password','admin','wifiPass','vpnPass','psk','hotPass','wgPrivate','privateKey','botToken','community']
-const clean=s=>JSON.parse(JSON.stringify(s,(k,v)=>secretFields.includes(k)?'':v))
+const clean=s=>JSON.parse(JSON.stringify(s,(k,v)=>k==='ipv6Reviewed'?false:secretFields.includes(k)?'':v))
 function validate(s){
  const errors=[],warnings=[],err=(tab,msg)=>errors.push({tab,msg}),warn=(tab,msg)=>warnings.push({tab,msg})
+ if(!supportedModel(s.model,s.ros)){
+  err(0,'Phiên bản RouterOS hoặc model không tương thích. Chọn lại thiết bị đúng phiên bản.')
+  return {errors,warnings}
+ }
  const networks=[],lan=subnet(s.lan.ip),ps=names(s.model)
+ legacyChecks(s,err,warn)
  function checkNet(tab,x,label){
   const n=subnet(x)
   if(!n){err(tab,label+' cần địa chỉ IP thiết bị kèm tiền tố /8 đến /30.');return}
@@ -54,7 +65,7 @@ function validate(s){
  function password(t,x,l,min=12,max=64){if(x.length<min||x.length>max||!/^[ -~]+$/.test(x))err(t,l+' cần '+min+'–'+max+' ký tự ASCII in được.')}
  if(!/^[\w.-]{1,63}$/.test(s.identity))err(0,'Tên thiết bị chỉ gồm chữ không dấu, số, dấu chấm, gạch ngang hoặc gạch dưới.')
  if(!zones.includes(s.zone))err(0,'Múi giờ không hợp lệ.')
- if(s.ntp&&(!list(s.ntp).length||list(s.ntp).some(x=>!domain(x))))err(0,'Hãy kiểm tra tên máy chủ NTP.')
+ if(!is6(s)&&s.ntp&&(!list(s.ntp).length||list(s.ntp).some(x=>!domain(x))))err(0,'Hãy kiểm tra tên máy chủ NTP.')
  if(s.admin)password(0,s.admin,'Mật khẩu admin')
  else warn(0,'Chưa đặt mật khẩu admin trong file. Hãy đặt trực tiếp trên router trước khi nối WAN.')
  if(!ps.some(p=>active(s,p)==='lan'))err(0,'Giữ ít nhất một cổng LAN để truy cập quản trị.')
@@ -91,7 +102,7 @@ function validate(s){
  if(s.leases.some(v=>!/^([\da-f]{2}:){5}[\da-f]{2}$/i.test(v.mac)||!hostIn(s,v.ip)))err(3,'Kiểm tra MAC và IP cố định trong LAN.')
  if(s.records.some(v=>!domain(v.name)||!ip(v.ip)))err(3,'Kiểm tra tên miền và địa chỉ DNS tĩnh.')
  if(!uint(s.winPort)||!uint(s.sshPort)||s.winPort===s.sshPort||[s.winPort,s.sshPort].includes('53'))err(4,'Cổng WinBox và SSH phải khác nhau, từ 1–65535 và khác 53.')
- if(!['block','off','secure'].includes(s.ipv6))err(4,'Hãy chọn chính sách IPv6.')
+ if(!(is6(s)?['manual']:['block','off','secure']).includes(s.ipv6))err(4,'Hãy chọn chính sách IPv6.')
  if(s.wifi||s.caps){if(s.wifi&&!devices[s.model].wifi)err(5,'Model này không có Wi-Fi tích hợp.');if(!s.ssid.trim()||new TextEncoder().encode(s.ssid).length>32)err(5,'Tên Wi-Fi cần 1–32 byte.');password(5,s.wifiPass,'Mật khẩu Wi-Fi',8,63)}
  if(s.wg){
   const n=checkNet(6,s.wgIp,'WireGuard')
@@ -107,7 +118,7 @@ function validate(s){
  if(s.hotspot){
   if(s.mode==='pcc'||!s.vlans.some(v=>v.id===s.hotId&&v.dhcp)||!s.hotUser.trim())err(8,'Hotspot cần VLAN có DHCP, tên đăng nhập và chế độ không dùng PCC.')
   password(8,s.hotPass,'Mật khẩu Hotspot')
-  warn(8,'Kiểm tra device-mode, trang đăng nhập Hotspot và chứng chỉ trên thiết bị trước khi phục vụ khách.')
+  warn(8,is6(s)?'Kiểm tra gói Hotspot, trang đăng nhập và chứng chỉ trên thiết bị trước khi phục vụ khách.':'Kiểm tra device-mode, trang đăng nhập Hotspot và chứng chỉ trên thiết bị trước khi phục vụ khách.')
  }
  if((s.syslog&&!ip(s.syslog))||s.watch.some(v=>!ip(v.host)||!uint(v.interval,3600,5)))err(9,'Kiểm tra IP syslog, IP Netwatch và chu kỳ 5–3600 giây.')
  advancedChecks(s,err,warn,lan,networks)
@@ -121,13 +132,31 @@ function validate(s){
  }
  return {errors,warnings}
 }
+function legacyChecks(s,err,warn){
+ if(!is6(s))return
+ if(s.ntp&&(!list(s.ntp).length||list(s.ntp).length>2||list(s.ntp).some(x=>!ip(x))))err(0,'RouterOS 6: NTP chỉ nhận tối đa hai địa chỉ IPv4, hoặc để trống.')
+ if(!s.ipv6Reviewed)err(4,'RouterOS 6: xác nhận đã kiểm tra/gia cố IPv6 hoặc tắt gói IPv6 trước khi nhập cấu hình IPv4.')
+ if(s.backup&&s.rollback!=='0')err(0,'RouterOS 6 chỉ hỗ trợ sao lưu; tự khôi phục theo lịch chưa được nghiệm thu.')
+ if(s.mode==='ecmp')err(1,'ECMP trên RouterOS 6 cần cơ chế nhiều gateway riêng; chọn PCC hoặc Failover trong hồ sơ này.')
+ if(s.health)err(1,'Kiểm tra hai đích đệ quy hiện chỉ hỗ trợ RouterOS 7.')
+ if(s.wans.some(w=>w.type==='lte'))err(1,'LTE chưa được hỗ trợ trong hồ sơ RouterOS 6.')
+ if(s.wifi||s.caps||s.extraSSIDs.length)err(5,'WiFi/CAPsMAN trong RouterKit hiện chỉ sinh lệnh RouterOS 7. Thiết lập wireless v6 riêng.')
+ if(s.wg||s.bth||s.peers.length||s.wgPrivate)err(6,'WireGuard và Back to Home cần RouterOS 7.')
+ if(s.tunnels.length||s.vlans.some(v=>v.via))err(6,'VPN client định tuyến theo VLAN chưa được hỗ trợ trên RouterOS 6.')
+ if(s.qos==='cake')err(8,'CAKE cần RouterOS 7; chọn giới hạn tổng hoặc Simple Queue.')
+ if(s.botToken||s.chat)err(9,'Telegram qua Netwatch chưa được nghiệm thu trên RouterOS 6.')
+ if(s.wans.length>1)warn(1,'RouterOS 6: nhiều WAN dùng gateway/phiên PPPoE, mỗi WAN IP/DHCP cần subnet và gateway riêng; không đo Internet đến đích ngoài. Thử từng đường trên thiết bị dự phòng.')
+ warn(4,'RouterKit 6 chỉ sinh cấu hình IPv4, không sửa gói IPv6. Kiểm tra firewall IPv6 hoặc tắt package IPv6 trên router và xác minh trước khi nối WAN.')
+ warn(0,'Hồ sơ RouterOS 6.49.x: thử trên thiết bị trống đúng phiên bản. Không có import dry-run hoặc tự phục hồi theo lịch trong hồ sơ này.')
+}
 function build(s){
  const {errors}=validate(s)
  if(errors.length)throw Error(errors[0].msg)
  const out=[],add=(...lines)=>out.push(...lines),head=t=>add('','# '+t)
  const ps=names(s.model),ports=t=>ps.filter(p=>active(s,p)===t),lan=subnet(s.lan.ip),nets=[s.lan,...s.vlans],iface=i=>i?'vlan'+nets[i].id:'bridge-lan',multi=s.wans.length>1
  const paths=s.wans.map((w,i)=>w.type==='lte'?'lte1':w.type==='pppoe'?'pppoe'+(i+1):w.tag?'isp'+(i+1):w.port)
- add('# RouterKit | MikroTik '+devices[s.model].name+' | RouterOS 7.20+','# Clean configuration only. Test in a lab before import. Disconnect WAN first.','# Do not share this file. It can contain credentials.')
+ add('# RouterKit | MikroTik '+devices[s.model].name+' | '+rosVersions[s.ros],'# Clean configuration only. Test in a lab before import. Disconnect WAN first.','# Do not share this file. It can contain credentials.')
+ if(is6(s)){add('# IPv4 only: verify IPv6 package is disabled or independently protected before connecting WAN.');if(!s.backup)add('{ :if ([:pick [/system resource get version] 0 4] != "6.49") do={ :error "RouterKit: expected RouterOS 6.49.x. Stop." } }')}
  if(s.backup)add(...protection(s))
  head('System')
  add('/system identity set name='+q(s.identity),'/system clock set time-zone-name='+s.zone)
@@ -154,7 +183,8 @@ function build(s){
  add('/interface bridge set [find name=bridge-lan] vlan-filtering=yes')
  head('Management and firewall')
  serviceCommands(s,add,lan)
- if(s.ipv6==='off')add('/ipv6 settings set disable-ipv6=yes')
+ if(is6(s))add('# IPv6 is not modified by RouterKit on RouterOS 6. Verify its package and firewall manually.')
+ else if(s.ipv6==='off')add('/ipv6 settings set disable-ipv6=yes')
  else{
   add('/ipv6 settings set disable-ipv6=no','/ipv6 firewall filter add chain=input action=accept connection-state=established,related','/ipv6 firewall filter add chain=input action=accept in-interface=bridge-lan')
   if(s.ipv6==='secure')add('/ipv6 firewall filter add chain=input protocol=icmpv6 action=accept','/ipv6 firewall filter add chain=input in-interface-list=WAN src-address=fe80::/10 protocol=udp dst-port=546 action=accept','/ipv6 firewall filter add chain=forward action=accept connection-state=established,related','/ipv6 firewall filter add chain=forward action=drop connection-state=invalid','/ipv6 firewall filter add chain=forward in-interface=bridge-lan out-interface-list=WAN action=accept')
@@ -178,7 +208,7 @@ function build(s){
  if(s.wg)input('in-interface-list=WAN protocol=udp dst-port='+s.wgPort)
  if(s.l2tp){input('in-interface-list=WAN protocol=udp dst-port=500,4500');input('in-interface-list=WAN protocol=ipsec-esp');input('protocol=udp dst-port=1701 ipsec-policy=in,ipsec')}
  rule('input','','drop')
- if(canFast(s))rule('forward','connection-state=established,related hw-offload=yes','fasttrack-connection')
+ if(canFast(s))rule('forward','connection-state=established,related'+(is6(s)?'':' hw-offload=yes'),'fasttrack-connection')
  forward('connection-state=established,related,untracked')
  rule('forward','connection-state=invalid','drop')
  if(s.force)for(const proto of ['udp','tcp'])rule('forward','in-interface-list=LAN protocol='+proto+' dst-port=853','drop')
@@ -205,7 +235,10 @@ function build(s){
  head('DNS and DHCP')
  add('/ip dns set servers='+list(s.dns).join(',')+' allow-remote-requests=yes')
  for(const r of s.records)add('/ip dns static add name='+q(r.name)+' address='+r.ip)
- if(s.ntp){for(const server of list(s.ntp))add('/system ntp client servers add address='+q(server));add('/system ntp client set enabled=yes')}
+ if(s.ntp){
+  if(is6(s)){const [primary,secondary]=list(s.ntp);add('/system ntp client set enabled=yes primary-ntp='+primary+' secondary-ntp='+(secondary||'0.0.0.0'))}
+  else{for(const server of list(s.ntp))add('/system ntp client servers add address='+q(server));add('/system ntp client set enabled=yes')}
+ }
  if(s.doh!=='off')add('/ip dns set use-doh-server="https://'+({google:'dns.google/dns-query',cloudflare:'cloudflare-dns.com/dns-query',quad9:'dns.quad9.net/dns-query',nextdns:'dns.nextdns.io/'+s.nextId})[s.doh]+'" verify-doh-cert=yes')
  if(s.force)for(const proto of ['udp','tcp'])add('/ip firewall nat add chain=dstnat in-interface-list=LAN protocol='+proto+' dst-port=53 action=redirect to-ports=53')
  nets.forEach((v,i)=>{
@@ -216,7 +249,7 @@ function build(s){
  for(const r of s.leases)add('/ip dhcp-server lease add server=dhcp0 mac-address='+r.mac+' address='+r.ip+' comment='+q(r.name))
  head('WAN and routing')
  const tables=['main']
- if(multi)s.wans.forEach((w,i)=>{tables.push('to_wan'+(i+1));add('/routing table add name='+tables[i+1]+' fib')})
+ if(multi)s.wans.forEach((w,i)=>{tables.push('to_wan'+(i+1));if(!is6(s))add('/routing table add name='+tables[i+1]+' fib')})
  s.wans.forEach((w,i)=>{
   let base=w.type==='lte'?'lte1':w.tag?'isp'+(i+1):w.port
   if(w.label&&w.type!=='lte')add('/interface set [find where name='+w.port+'] comment='+q(w.label))
@@ -225,7 +258,8 @@ function build(s){
   if(w.type==='pppoe')add('/interface pppoe-client add name='+paths[i]+' interface='+base+' user='+q(w.user)+' password='+q(w.password)+' use-peer-dns=no add-default-route=no disabled=yes')
   add('/interface list member add list=WAN interface='+paths[i])
   const dist=j=>!j?(s.mode==='ecmp'?1:i+1):j===i+1?1:i+2
-  if(multi&&s.health)recursiveWan(s,w,i,paths[i],tables,dist,add)
+  if(is6(s))legacyWan(w,i,base,paths[i],tables,dist,add)
+  else if(multi&&s.health)recursiveWan(s,w,i,paths[i],tables,dist,add)
   else if(w.type==='dhcp')add('/ip dhcp-client add interface='+base+' use-peer-dns=no add-default-route=yes '+(multi?'default-route-tables='+tables.map((t,j)=>t+':'+dist(j)).join(',')+' check-gateway=ping':'default-route-distance=1')+' disabled=yes')
   else{
    if(w.type==='static')add('/ip address add address='+w.ip+' interface='+base)
@@ -280,6 +314,21 @@ function build(s){
  return out.map(l=>l.replace(/(interfaces?=|bridge=|name=|tagged=)bridge-lan(?= |,|\]|$)(?=(?:[^"]*"[^"]*")*[^"]*$)/g,(_,a)=>a+s.bridge)).join('\n')+'\n'
 }
 // Projects are data only. Rebuild the allowlisted structure and omit credentials.
+// Legacy defaults use routing-mark on marked routes; the main table has no mark.
+function legacyWan(w,i,base,path,tables,dist,add){
+ const mark=t=>t==='main'?'':' routing-mark='+t
+ const route=(gateway,t,j,check,comment='')=>'/ip route add dst-address=0.0.0.0/0 gateway='+gateway+mark(t)+' distance='+dist(j)+(check?' check-gateway=ping':'')+(comment?' comment='+comment:'')
+ if(w.type==='dhcp'){
+  if(tables.length===1){add('/ip dhcp-client add interface='+base+' use-peer-dns=no add-default-route=yes default-route-distance=1 disabled=yes');return}
+  // On lease change/loss remove only routes owned by this WAN, then rebuild them.
+  const label='RK-DHCP-'+(i+1),commands=tables.map((t,j)=>route('$"gateway-address"',t,j,true,label))
+  const script='/ip route remove [find where comment="'+label+'"]; :if ($bound=1) do={ '+commands.join('; ')+' }'
+  add('/ip dhcp-client add interface='+base+' use-peer-dns=no add-default-route=no script='+q(script)+' disabled=yes')
+ }else{
+  if(w.type==='static')add('/ip address add address='+w.ip+' interface='+base)
+  tables.forEach((t,j)=>add(route(w.type==='static'?w.gateway:path,t,j,w.type==='static')))
+ }
+}
 function restore(data){
  if(!['routerkit-1','routerkit-2','routerkit-3'].includes(data?.format)||!Object.hasOwn(devices,data.project?.model))throw Error('Chọn đúng dự án JSON của RouterKit.')
  function safe(example,v,key){
@@ -292,22 +341,28 @@ function restore(data){
   if(typeof v!==typeof example||typeof v==='string'&&(v.length>512||/[\x00-\x1f\x7f]/.test(v)))throw Error('Dữ liệu dự án không hợp lệ.')
   return v
  }
- const s=clean(safe(defaults(data.project.model),data.project,''))
+ const ros=data.project.ros===undefined?'7':data.project.ros
+ if(!supportedModel(data.project.model,ros))throw Error('Model hoặc phiên bản RouterOS trong dự án không được hỗ trợ.')
+ const s=clean(safe(defaults(data.project.model,ros),data.project,''))
  if(names(s.model).some(p=>!['trunk','access','lan','off'].includes(s.roles[p].type)))throw Error('Vai trò cổng không được hỗ trợ.')
  if(!Object.hasOwn(modes,s.mode)||!s.wans.length||s.wans.length>4)throw Error('Dự án cần 1–4 WAN.')
  if(data.format==='routerkit-1')s.rollback='0'
  return s
 }
-function parseRsc(text,model){
+function parseRsc(text,model,ros='7'){
  const hint=text.match(/^#\s*model\s*=\s*([^\s]+)/mi)?.[1]
  const detected=Object.keys(devices).find(k=>hint&&(devices[k].name.includes(hint)||hint.startsWith(k))||text.startsWith('# RouterKit | MikroTik '+devices[k].name+' |'))
- const s=defaults(detected||model),ps=names(s.model),found=new Set(),ws=[],ips=[],bridges=[],pools=Object.create(null),servers=[],items=[]
+ const version=text.match(/^#.*?\bRouterOS\s+([67])(?:\.|\b)/mi)?.[1]||ros
+ if(detected&&!supportedModel(detected,version))throw Error('Model trong file không tương thích phiên bản RouterOS đã nhận diện.')
+ const chosen=detected||(supportedModel(model,version)?model:version==='6'?'RB760iGS':'RB5009')
+ const s=defaults(chosen,version),ps=names(s.model),found=new Set(),ws=[],ips=[],bridges=[],pools=Object.create(null),servers=[],items=[]
  if(detected)found.add('model '+detected)
+ if(text.match(/^#.*?\bRouterOS\s+([67])(?:\.|\b)/mi))found.add('RouterOS '+version)
  const own=text.startsWith('# RouterKit |')
  let path=''
  for(const raw of text.replace(/\\\r?\n\s*/g,'').split(/\r?\n/)){
   let line=raw.trim()
-  if(!line||line.startsWith('#')||line.includes(';'))continue
+  if(!line||line.startsWith('#')||line.replace(/"(?:[^"\\]|\\.)*"/g,'').includes(';'))continue
   if(line.startsWith('/')){
    const match=line.match(/^(\/[^=]+?)\s+(add|set)\s+(.*)$/)
    if(!match){path=line;continue}
@@ -347,6 +402,7 @@ const confirmCommand='/system scheduler remove [find where name="rk-restore"]'
 function protection(s){
  if(!s.backup)return []
  if(!uint(s.rollback,120,0))throw Error('Thời gian phải từ 0 đến 120 phút.')
+ if(is6(s)&&s.rollback!=='0')throw Error('RouterOS 6 chỉ hỗ trợ sao lưu, chưa hỗ trợ lịch tự phục hồi.')
  const locate=':local rkFile "'+backupName+'"; :if ([:len [/file find where name="flash"]] > 0) do={ :set rkFile ("flash/" . $rkFile) }'
  const job=[
   '# Backup and optional delayed restore. Keep the backup key private.',
@@ -378,7 +434,7 @@ function protection(s){
   '  :if ([:len [/system scheduler find where name="rk-restore" and disabled=no]] != 1) do={ :error "Restore guard missing. Stop." }',
   '  :log warning "RouterKit: check management and WAN, then remove rk-restore"'
  )
- return [...job,'}']
+ return [...(is6(s)?['{ :if ([:pick [/system resource get version] 0 4] != "6.49") do={ :error "RouterKit: expected RouterOS 6.49.x. Stop." } }']:[]),...job,'}']
 }
 const wifiNetworks=s=>s.wifi||s.caps?[s,...s.extraSSIDs]:[]
 const wgKey=x=>/^[A-Za-z0-9+/]{43}=$/.test(x)
@@ -515,7 +571,7 @@ function operationCommands(s,add,lan){
    if(!s.botToken)return q(log)
    return q(log+'; /tool fetch url='+q('https://api.telegram.org/bot'+s.botToken+'/sendMessage')+' http-method=post check-certificate=yes keep-result=no http-data='+q('chat_id='+s.chat+'&text='+encodeURIComponent(note)))
   }
-  add('/tool netwatch add host='+w.host+' comment='+q(label)+' interval='+w.interval+'s type=simple up-script='+action('UP')+' down-script='+action('DOWN'))
+  add('/tool netwatch add host='+w.host+' comment='+q(label)+' interval='+w.interval+'s'+(is6(s)?'':' type=simple')+' up-script='+action('UP')+' down-script='+action('DOWN'))
  }
 }
 function moreImport(s,items,ps,bridges,ips,pools,servers,found,own){

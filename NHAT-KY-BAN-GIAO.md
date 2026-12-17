@@ -27,3 +27,11 @@
 - Desktop giữ danh mục cũ; không sửa bộ sinh cấu hình, không thêm xác thực hay Cấu hình nâng cao.
 - Kiểm tra tự động: 25/25 + 16/16 kiểm thử cũ; 17 trạng thái điều hướng mới, kiểm tra đóng/mở drawer và liên kết giao diện; kiểm tra cú pháp JS và ZIP ngoại tuyến. Cần đối chiếu thực tế trên iPhone sau khi Pages cập nhật.
 - Xử lý cache GitHub Pages: thêm tham số phiên bản cho CSS, JS và đường dẫn mở công cụ; không thay đổi logic cấu hình.
+
+## 17/12/2026 — Bổ sung hồ sơ RouterOS 6.49.x
+- Người thực hiện: trợ lý cộng tác theo yêu cầu của Andy. Chỉ cập nhật kho Public RouterKit-Basic; không chỉnh sửa kho riêng, tài khoản xác thực, Cấu hình nâng cao hay router thật.
+- Thêm chọn phiên bản ở Thiết bị & cổng, mặc định 7.20+, lọc 4 model v6 trong danh sách hiện tại; đổi phiên bản có xác nhận nếu biểu mẫu đã thay đổi. Lưu phiên bản trong JSON và nhận diện header khi nhập .rsc. Phiên bản hiển thị trên thanh đầu và bản xuất.
+- Bộ sinh riêng v6: DHCP/PPPoE/static, PCC/Failover, routing-mark của v6, lease script theo từng WAN, NTP IPv4, Netwatch ICMP, L2TP/IPsec server, IPv4 LAN/VLAN/DHCP/DNS/firewall/NAT, QoS phù hợp; xuất -ros6.rsc và kiểm tra phiên bản trước khi chạy. Chỉ sao lưu, không tự khôi phục. Yêu cầu xác nhận kiểm tra IPv6 thủ công.
+- Chặn chức năng không tương thích hoặc chưa hỗ trợ v6: WireGuard/Back to Home, CAKE, ECMP, kiểm tra WAN đệ quy hai đích, LTE, WiFi/CAPsMAN legacy, VPN client theo VLAN, Telegram, lab tự động, tự khôi phục. Không thay đổi bộ sinh v7 ngoài các cập nhật chung giao diện/nhận diện phiên bản.
+- Nghiệm thu: 25/25 + 16/16 kiểm thử cũ, 17 trạng thái menu, 18 kiểm thử tương thích v6 (sinh lệnh tĩnh/giao diện); chưa chạy CHR 6.49.x hoặc router thật. Cần thử riêng trên thiết bị dự phòng trước khi đưa vào sử dụng. Không thay đổi dữ liệu trên router.
+- Bổ sung test-ros6.cjs, cập nhật README, gói ZIP ngoại tuyến và phiên bản cache 20261217-ros6a. Giữ tên RouterKit-OS7.zip để tương thích link tải cũ; bên trong chứa cả hai hồ sơ.
