@@ -14,3 +14,6 @@ Nguồn ảnh sản phẩm chính hãng trên mikrotik.com. Tên tệp được 
 - Vigor2927 — https://www.draytek.com/assets/images/products/2927/2927_front_H1125.png
 - Vigor2865 — https://www.laptopsdirect.co.uk/Images/V2865-K_4_Supersize.png?v=15
 - Vigor3910 — https://www.draytek.com/assets/images/products/3910/3910_left_2_H1125.png
+- Vigor2915 — https://www.draytek.com/assets/images/products/2915/2915_right_H1125.png
+- Vigor2927F — https://www.anphat.vn/images/anphat/products/Draytek/Vigor2927F/Vigor2927F_w2d.jpg
+- Vigor2927ac — https://www.draytek.com/assets/images/products/2927/2927ac_front_new_H1125.png

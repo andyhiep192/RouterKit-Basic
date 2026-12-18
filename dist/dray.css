@@ -26,3 +26,14 @@ body:has(#draytek:target){display:flex;flex-direction:column}
 @media(max-width:850px){.dv-grid{grid-template-columns:100%}.dv-cards{gap:6px}.dv-cards button{font-size:13px;padding:10px 1px}.dv-cards img{height:55px}.dv-panel{padding:15px}.vendors a{padding:6px 8px;font-size:13px}.bar .divider,.bar .version{display:none}.bar .brand{font-size:18px;gap:4px}.bar .brand img{width:25px}.bar{gap:5px}}
 @media(max-width:460px){.bar{flex-wrap:wrap;height:auto;padding-block:9px}.vendors{order:5;width:100%}.vendors a{flex:1;text-align:center}}
 #draytek{scroll-margin-top:130px}#draytek:target~header{order:-1}#draytek .dv-panel [hidden]{display:none!important}
+#draytek [hidden]{display:none!important}
+#dv-nav{display:flex;flex-wrap:wrap;gap:6px;margin:16px 0}
+#dv-nav button{border-radius:9px;padding:10px 14px;background:var(--paper);border:1px solid var(--border)}
+#dv-nav [aria-pressed=true]{background:#205fe6;color:white}
+#dv-config{max-width:850px;margin:auto}
+#dv-config input[type=checkbox]{width:18px;height:18px;vertical-align:middle}
+#dv-config pre{padding:15px;border-radius:10px;color:#ccf4ff;background:#10213b;white-space:pre-wrap;overflow-wrap:anywhere;min-height:80px}
+#dv-warn{color:var(--orange)!important}
+#dv-next{text-align:right;margin-top:14px}
+#dv-config label{margin-block:8px}
+@media(max-width:540px){#dv-nav{display:grid;grid-template-columns:1fr 1fr}#dv-nav button{padding:11px 3px}.dv-pair label{min-width:0}}

@@ -46,3 +46,7 @@
 ## 18/12/2026 — DrayTek trong RouterKit Basic
 - Theo yêu cầu của Andy, thêm lựa chọn hãng, ảnh Vigor2927, 2865, 3910, tính tỷ lệ WAN và gợi ý QoS, tách bốn subnet, kiểm tra VLAN và pool DHCP. Tệp TXT để đối chiếu Web UI thủ công. Không áp dụng lên router, chưa thử phần cứng.
 - Mã riêng dist/dray.js và dray.css, test-dray.cjs, giữ trạng thái MikroTik khi chuyển hãng. Các giá trị ban đầu là ví dụ. Không sửa kho riêng.
+
+## 18/12/2026 — DrayTek CLI theo model
+- Theo yêu cầu của Andy, thêm Vigor2915, Vigor2927F và Vigor2927ac kèm ảnh. Sáu model có biểu mẫu WAN, LAN1/DHCP/DNS, xem trước, chép và tải CLI. Dòng 2927 thêm VLAN WAN và cân bằng tải. Mục Tối ưu mạng riêng.
+- Kiểm tra mã sinh, giới hạn đầu vào và chuyển trang qua DOM mô phỏng cho sáu model. Chưa nghiệm thu firmware hoặc router vật lý. Không ghi cấu hình trực tiếp, không sinh CFG. Xem giới hạn tại README. Không thay đổi kho riêng.

@@ -99,4 +99,11 @@ Chạy `node test.cjs`, `node test3.cjs`, `node test-nav.cjs` và `node test-ros
 - [MikroTik — Upgrading to v7](https://help.mikrotik.com/docs/spaces/ROS/pages/115736772/Upgrading+to+v7)
 
 ## DrayTek
-Mở dist/index.html#draytek để lập phương án IPv4 cho Vigor2927, Vigor2865 hoặc Vigor3910. Bản đầu dùng bốn mạng /24. Tỷ lệ tải xuống và mốc 90% tải lên chỉ là điểm khởi đầu để đo thử. Nhập thủ công theo firmware, không import TXT. Chạy node test-dray.cjs.
+Mở dist/index.html#draytek để lập phương án IPv4 cho Vigor2915, Vigor2927, Vigor2927F, Vigor2927ac, Vigor2865 hoặc Vigor3910. Bản đầu dùng bốn mạng /24. Tỷ lệ tải xuống và mốc 90% tải lên chỉ là điểm khởi đầu để đo thử. Nhập thủ công theo firmware, không import TXT. Chạy node test-dray.cjs.
+
+### DrayTek CLI
+Chọn model và khai báo riêng các WAN cần thay đổi. Có DHCP, PPPoE, IP tĩnh, LAN1, DHCP, DNS. Dòng 2927 có thêm VLAN nhà mạng và cân bằng tải. Chỉ nhập các lệnh sau khi đối chiếu CLI của đúng firmware DrayOS. Đảm bảo cổng WAN đã bật, kiểm tra số WAN thực tế, chuẩn bị DSL và cấu hình Wi-Fi riêng. Sao lưu CFG trước, thử từng dòng trên thiết bị dự phòng, chuẩn bị truy cập tại chỗ nếu đổi IP. Không tự khởi động lại. Tệp CLI chứa mật khẩu rõ nếu có PPPoE. Không dùng Restore CFG cho tệp văn bản. Tối ưu mạng là mục tham khảo riêng, không ghi đè cấu hình CLI.
+- [Vigor2927 User Guide](https://draytek.com/download_de/Firmwares-Router/Vigor2927-Serie/DrayTek_UG_Vigor2927_V1.6.pdf)
+- [Vigor2865 User Guide](https://draytek.com/download_de/Firmwares-Router/Vigor2865-Serie/DrayTek_UG_Vigor2865_V1.6.pdf)
+- [Vigor3910 User Guide](https://draytek.pl/wp-content/uploads/2020/07/userguide_vigor3910_v1.61_en.pdf)
+- [Vigor2915 User Guide](https://manualzz.com/doc/68329725/draytek-vigor2915-owner-manual)
