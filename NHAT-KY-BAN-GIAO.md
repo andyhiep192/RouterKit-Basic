@@ -42,3 +42,7 @@
 - Bridge VLAN filtering xử lý qua CPU do hai chip QCA8337; đặt hw=no cho cổng bridge của riêng RB3011, cảnh báo hiệu năng và PoE-out ether10. Không tự đổi PoE. Tham khảo tài liệu MikroTik trong README.
 - Kiểm tra sinh lệnh: bộ cũ 26 + 16 kiểm thử, 17 trạng thái menu, 19 kiểm thử tương thích v6/multi-version; thêm ca RB3011 gồm cổng, VLAN, SFP WAN, nhập .rsc/JSON, hình ảnh, cảnh báo, cả hai phiên bản. Chưa thử router RB3011 thật/CHR. Cần sao lưu và thử trên thiết bị dự phòng trước khi import.
 - Cập nhật gói ZIP và cache assets 20261217-rb3011.
+
+## 18/12/2026 — DrayTek trong RouterKit Basic
+- Theo yêu cầu của Andy, thêm lựa chọn hãng, ảnh Vigor2927, 2865, 3910, tính tỷ lệ WAN và gợi ý QoS, tách bốn subnet, kiểm tra VLAN và pool DHCP. Tệp TXT để đối chiếu Web UI thủ công. Không áp dụng lên router, chưa thử phần cứng.
+- Mã riêng dist/dray.js và dray.css, test-dray.cjs, giữ trạng thái MikroTik khi chuyển hãng. Các giá trị ban đầu là ví dụ. Không sửa kho riêng.

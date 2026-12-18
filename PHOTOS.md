@@ -11,3 +11,6 @@ Nguồn ảnh sản phẩm chính hãng trên mikrotik.com. Tên tệp được 
 - [CCR2004-1G-12S+2XS](https://mikrotik.com/product/ccr2004_1g_12s_2xs) — [ccr0](https://cdn.mikrotik.com/web-assets/rb_images/1937_lg.webp) · [ccr1](https://cdn.mikrotik.com/web-assets/rb_images/1935_lg.webp) · [ccr2](https://cdn.mikrotik.com/web-assets/rb_images/1936_lg.webp)
 
 - [RB3011UiAS-RM](https://mikrotik.com/product/RB3011UiAS-RM) — [rb30110](https://cdn.mikrotik.com/web-assets/rb_images/1407_lg.webp) · [rb30111](https://cdn.mikrotik.com/web-assets/rb_images/1101_lg.webp)
+- Vigor2927 — https://www.draytek.com/assets/images/products/2927/2927_front_H1125.png
+- Vigor2865 — https://www.laptopsdirect.co.uk/Images/V2865-K_4_Supersize.png?v=15
+- Vigor3910 — https://www.draytek.com/assets/images/products/3910/3910_left_2_H1125.png

@@ -1,0 +1,28 @@
+.vendors{display:flex;background:#253956;border-radius:9px;padding:3px}
+.vendors a{padding:7px 13px;color:#cee1ff;text-decoration:none;font-weight:600;font-size:14px;border-radius:7px}
+body:not(:has(#draytek:target)) .vendors a:first-child,#draytek:target~header .vendors a:last-child{background:#fff;color:#14489f}
+#draytek{display:none}
+body:has(#draytek:target){display:flex;flex-direction:column}
+#draytek:target{display:block;order:1;width:min(1160px,94%);margin:24px auto 64px}
+#draytek:target~:is(.launchbar,#showcase,.layout,#shade),#draytek:target~header :is(.version,[data-act=help],.divider){display:none!important}
+#draytek h1{font-size:clamp(23px,3vw,32px);margin:0 0 16px}
+#draytek h2{font-size:18px;margin:0 0 12px}
+#draytek p{margin:6px 0 14px;color:var(--muted);font-size:14px}
+.dv-grid,.dv-pair,.dv-cards{display:grid;gap:16px;grid-template-columns:1.15fr 1fr;align-items:start}
+.dv-pair{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0}
+.dv-cards{grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:18px}
+.dv-cards button,.dv-panel{border:1px solid var(--border);border-radius:15px;background:var(--paper);padding:20px;min-width:0}
+.dv-cards button{flex-direction:column;width:100%;font-size:16px}
+.dv-cards button[aria-pressed=true]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);background:var(--soft)}
+.dv-cards img{width:95%;height:96px;object-fit:contain;filter:drop-shadow(0 6px 5px #14213720)}
+#draytek label{display:block;font-size:14px;font-weight:600}
+#draytek input,#draytek select{width:100%;height:43px;margin-top:5px;padding:7px;border:1px solid var(--border);background:var(--input);border-radius:8px;font-size:16px}
+#draytek hr{border:0;border-top:1px solid var(--line);margin:20px 0}
+#draytek output{display:block;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6;font-size:15px}
+#draytek output.invalid{color:var(--danger)}
+.dv-panel .btn{margin-top:18px}
+.dv-panel a{color:var(--accent);font-size:14px}
+#draytek .dv-meter{height:10px;border-radius:10px;display:flex;overflow:hidden;margin:14px 0}
+@media(max-width:850px){.dv-grid{grid-template-columns:100%}.dv-cards{gap:6px}.dv-cards button{font-size:13px;padding:10px 1px}.dv-cards img{height:55px}.dv-panel{padding:15px}.vendors a{padding:6px 8px;font-size:13px}.bar .divider,.bar .version{display:none}.bar .brand{font-size:18px;gap:4px}.bar .brand img{width:25px}.bar{gap:5px}}
+@media(max-width:460px){.bar{flex-wrap:wrap;height:auto;padding-block:9px}.vendors{order:5;width:100%}.vendors a{flex:1;text-align:center}}
+#draytek{scroll-margin-top:130px}#draytek:target~header{order:-1}#draytek .dv-panel [hidden]{display:none!important}

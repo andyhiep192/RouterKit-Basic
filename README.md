@@ -97,3 +97,6 @@ Chạy `node test.cjs`, `node test3.cjs`, `node test-nav.cjs` và `node test-ros
 - [Device mode](https://help.mikrotik.com/docs/spaces/ROS/pages/93749258/Device-mode)
 
 - [MikroTik — Upgrading to v7](https://help.mikrotik.com/docs/spaces/ROS/pages/115736772/Upgrading+to+v7)
+
+## DrayTek
+Mở dist/index.html#draytek để lập phương án IPv4 cho Vigor2927, Vigor2865 hoặc Vigor3910. Bản đầu dùng bốn mạng /24. Tỷ lệ tải xuống và mốc 90% tải lên chỉ là điểm khởi đầu để đo thử. Nhập thủ công theo firmware, không import TXT. Chạy node test-dray.cjs.
