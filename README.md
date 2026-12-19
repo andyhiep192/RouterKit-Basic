@@ -138,3 +138,5 @@ Tài liệu: [DrayTek Resource Center](https://www.draytek.com/support/resources
 Mục **Backup / Restore .cfg → Mở CFG Lab** hoặc `dist/cfg-lab.html`: lấy hồ sơ 4 mẫu cơ sở và 7 mẫu module cho đúng model/firmware, SHA-256/mức khác biệt được tính tại trình duyệt, xuất JSON metadata không gồm nội dung CFG/tên tệp. CSP cấm kết nối mạng từ công cụ. Không giải mã, không vá CFG, không chứng nhận Restore từ thống kê. Có prototype `tools/cfg-capture.py` để FordPC/Ubuntu local thu file native được người vận hành bấm Backup trên router lab private bằng browser tạm, không tự nhập mật khẩu, không tự ghi/restore. Cần cài Playwright local nếu dùng. Chi tiết chuẩn bị, bốn mẫu, test vật lý, giới hạn và lộ trình native/offline: [DRAYTEK-CFG-LAB.md](DRAYTEK-CFG-LAB.md).
 
 Kiểm thử `node test-cfg-lab.cjs`, `python test-cfg-capture.py`; DOM tùy chọn `npm install --no-save jsdom@26` rồi `node test-cfg-lab-dom.cjs`. Kiểm thử dùng bytes giả lập; chưa truy cập thiết bị thực.
+
+Andy xác nhận Vigor2926ac/iPhone: thêm 2926ac làm hồ sơ CFG Lab thứ bảy độc lập (chưa sinh CLI model này), xem quy trình thử bằng Safari trong DRAYTEK-CFG-LAB.md.

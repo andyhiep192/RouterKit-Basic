@@ -11,7 +11,7 @@ Lộ trình:
 
 ## Andy cần chuẩn bị
 
-- Một router dự phòng (ưu tiên Vigor2927 nếu có), **không dùng thiết bị đang phục vụ mạng chính**. Chỉ cần một model cho đợt đầu, không cần mua đủ 6. Model chính xác (ví dụ 2927F không thay cho 2927ac), firmware + build, hardware rev nếu có; trên Dashboard/System Status, che serial/MAC/IP WAN.
+- Một router dự phòng (Andy có Vigor2926ac, sử dụng model này trước), **không dùng thiết bị đang phục vụ mạng chính**. Chỉ cần một model cho đợt đầu, không cần mua đủ các model. Model chính xác (ví dụ 2927F không thay cho 2927ac), firmware + build, hardware rev nếu có; trên Dashboard/System Status, che serial/MAC/IP WAN.
 - Một máy tính kết nối LAN trực tiếp (FordPC Windows 11 hoặc Ubuntu local); có cáp Ethernet, nguồn ổn định, cổng quản trị dự phòng. Nếu hiện chỉ có iPhone, tải CFG trực tiếp qua Safari trên Wi-Fi lab và dùng CFG Lab trong RouterKit; thử nghiệm runner dành cho FordPC sau.
 - Cấu hình lab tối thiểu với dữ liệu giả; WAN thử nghiệm cô lập mạng chính, không PPPoE, Wi-Fi, PSK, khách hàng, mật khẩu production. Tạo riêng tài khoản/mật khẩu lab, nhập trên máy tại chỗ; không gửi qua chat.
 - Backup/rollback của môi trường lab. Nếu có thiết bị đang sử dụng, giữ backup sản xuất an toàn ở máy riêng, không chuyển vào công cụ Lab; dùng router khác. Chứng chỉ/khóa riêng theo cơ chế backup chứng chỉ của hãng.
@@ -55,6 +55,7 @@ Browser temporary mở; tự login vào router lab bằng tài khoản riêng, k
 
 | Model | Firmware/build | Native restore | Offline generator |
 |---|---|---|---|
+| Vigor2926ac (lab trước) | Chờ ảnh System Status | Chưa test | Chưa hỗ trợ |
 | Vigor2915 | Chờ thiết bị | Chưa test | Chưa hỗ trợ |
 | Vigor2927 | Chờ thiết bị | Chưa test | Chưa hỗ trợ |
 | Vigor2927F | Chờ thiết bị | Chưa test | Chưa hỗ trợ |
@@ -72,3 +73,12 @@ Nghiệm thu từng dòng: (a) backup baseline; (b) tạo cấu hình mong muố
 - [DrayTek Ireland — dữ liệu nhạy cảm trong CFG](https://www.draytek.ie/support/guides/kb-config-backup)
 - [DrayTek — VigorACS backup/restore CPE](https://www.draytek.com/support/knowledge-base/backup-and-restore-cpes-config-via-vigoracs-2)
 - User Guide từng model ở README; CLI `sys cfg status` và `sys version` đọc trạng thái/phiên bản, không phải lệnh xuất CFG.
+
+### Thiết bị Andy đã xác nhận: Vigor2926ac, iPhone
+
+- Đã thêm Vigor2926ac vào CFG Lab/capture với hồ sơ riêng. Chưa đưa vào danh sách sinh CLI vì phải đối chiếu manual và firmware của dòng 2926 độc lập trước.
+- Tài liệu Vigor2927 có liệt kê khả năng nhận backup của Vigor2926 firmware 3.9.1.4 trở lên, nhưng không bảo đảm chiều ngược lại hoặc tất cả tham số/model. Không chứng nhận Vigor2927ac chỉ bằng nghiệm thu Vigor2926ac.
+- Trên iPhone: kết nối Wi-Fi riêng của router thử, xem Cài đặt → Wi-Fi → (i) → Bộ định tuyến để biết địa chỉ LAN; mở địa chỉ đó trong Safari, tự login. Chụp Model/Firmware Version (ẩn MAC, serial, IP WAN). Không cần bật API/SSH/Telnet, không cập nhật firmware hay reset.
+- Chọn System Maintenance → Configuration Backup, Backup bốn lần theo các case phía trên; dùng Tệp/Downloads đổi tên mỗi bản ngay sau tải. Không dùng dữ liệu sản xuất, không gửi raw nếu có thông tin nhạy cảm. Mở CFG Lab với `?model=2926ac`, chọn 4 file, backup mode và firmware chính xác, tải JSON thống kê. Nếu iPhone chuyển sang router lab không Internet, tải trang CFG Lab trước hoặc kết nối lại Internet sau khi giữ 4 file trong Tệp.
+- DrayTek cũng tài liệu hóa backup/restore riêng chức năng (Firewall, IP Objects, VPN... tùy model/firmware). Nghiên cứu bổ sung sau khi có firmware 2926ac và xác minh menu; đây không phải file CFG toàn router và không giả định mọi chức năng đều hỗ trợ.
+- Tham khảo [migration theo chức năng](https://www.draytek.com/support/knowledge-base/how-to-backup/restore-multiple-functions-separately), [Vigor2927 User Guide, Configuration Backup](https://draytek.com/download_de/Firmwares-Router/Vigor2927-Serie/DrayTek_UG_Vigor2927_V1.6.pdf#page=484).

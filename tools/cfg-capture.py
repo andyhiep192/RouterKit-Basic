@@ -15,7 +15,7 @@ import sys
 from pathlib import Path
 from urllib.parse import urlsplit
 
-MODELS = ("2915", "2927", "2927F", "2927ac", "2865", "3910")
+MODELS = ("2915", "2926ac", "2927", "2927F", "2927ac", "2865", "3910")
 CASES = ("baseA", "baseB", "change", "revert", "wan", "lan", "vlan", "firewall", "nat", "vpn", "qos")
 MAX_FILE = 32 * 1024 * 1024
 PRIVATE = tuple(ipaddress.ip_network(n) for n in ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16"))
