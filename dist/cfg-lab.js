@@ -4,7 +4,7 @@
  if(typeof module==='object')module.exports=api
  else {root.CfgLab=api;root.addEventListener('DOMContentLoaded',()=>api.mount(root.document))}
 })(globalThis,function(){
- const models=['2915','2926','2926ac','2927','2927F','2927ac','2865','3910']
+ const models=['2915','2926','2928be','2136ax','2927','2927F','2927ac','2865','3910']
  const cases=[
   {id:'baseA',name:'01 · Baseline A',detail:'CFG từ router thử sạch, cấu hình tối thiểu và dữ liệu giả lập.'},
   {id:'baseB',name:'02 · Baseline B',detail:'Backup lần hai, không thay đổi bất kỳ cấu hình nào.'},
@@ -82,7 +82,7 @@
    version++;last=null;download.disabled=true;out.hidden=true
    analyze.disabled=busy||!required()||!$('lab-only').checked
   }
-  function updateBack(){const u=new URL('index.html',globalThis.location.href);u.searchParams.set('v','20261219-dray2926');u.hash='draytek';$('back').href=u.href}
+  function updateBack(){const u=new URL('index.html',globalThis.location.href);u.searchParams.set('v','20261219-dray5models');u.searchParams.set('model',$('model').value);u.hash='draytek';$('back').href=u.href}
   updateBack()
   files.addEventListener('change',e=>{
    const id=e.target.dataset.case;if(!id)return
@@ -95,7 +95,7 @@
   for(const id of ['model','firmware','hardware','profile','mode','lab-only']){
    $(id).addEventListener('input',()=>{
     if(id==='model'){for(const input of allInputs()){input.value='';delete inputEntries[input.dataset.case];files.querySelector('[data-state="'+input.dataset.case+'"]').textContent='Chưa chọn'}$('firmware').value='';$('hardware').value='';$('profile').value='';$('mode').value='unknown';$('lab-only').checked=false}
-    invalidate()
+    invalidate();updateBack()
    })
   }
   reset.onclick=()=>{for(const input of allInputs()){input.value='';delete inputEntries[input.dataset.case];files.querySelector('[data-state="'+input.dataset.case+'"]').textContent='Chưa chọn'}$('lab-only').checked=false;invalidate();note.textContent='Đã xóa các lựa chọn. Không có CFG nào được giữ lại.'}

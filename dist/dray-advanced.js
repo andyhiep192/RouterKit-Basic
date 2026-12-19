@@ -7,7 +7,8 @@
  const profiles={
   '2915':{lan:4,ports:[1,2,3],wan:2,natWan:2,nat:10,sets:12,rules:7,vpn:32},
   '2926':{lan:8,ports:[1,2,3,4],wan:2,natWan:2,nat:10,sets:12,rules:7,vpn:32,legacy2926:true,natAlias:8},
-  '2926ac':{lan:8,ports:[1,2,3,4],wan:2,natWan:2,nat:10,sets:12,rules:7,vpn:32,legacy2926:true,natAlias:8},
+  '2928be':{lan:8,ports:[6,7,8],wan:2,natWan:2,nat:10,sets:12,rules:7,vpn:50,modern:true,rate:[1000000,10000000]},
+  '2136ax':{lan:8,ports:[2,3,4],wan:2,natWan:2,nat:10,sets:12,rules:7,vpn:16,modern:true,rate:[2500000,2500000]},
   '2927':{lan:8,ports:[1,2,3,4,5],wan:2,natWan:2,nat:40,sets:12,rules:7,vpn:64},
   '2927F':{lan:8,ports:[1,2,3,4,5],wan:2,natWan:2,nat:40,sets:12,rules:7,vpn:64},
   '2927ac':{lan:8,ports:[1,2,3,4,5],wan:2,natWan:2,nat:40,sets:12,rules:7,vpn:64},
@@ -32,8 +33,41 @@
  const overlap=(a,b)=>a.lo<=b.hi&&b.lo<=a.hi
  const one=(v,values,label)=>values.includes(String(v))?String(v):error(label+' không hợp lệ.')
  const name=(v,label)=>typeof v==='string'&&/^[A-Za-z0-9][A-Za-z0-9_-]{0,14}$/.test(v)?v:error(label+': 1–15 ký tự chữ Latin, số, _ hoặc -.')
+ // DrayOS 5: validated configuration worksheet, never emit legacy CLI.
+ function modern(model,c,p){
+  const checks=[],ranges=[],remote=[],routerIPs=[],seen=new Set(),active=[]
+  const unique=(key,v)=>{const k=key+':'+v;if(seen.has(k))error(key+' bị trùng.');seen.add(k)}
+  const addRange=(n,router=false)=>{if(ranges.some(r=>overlap(r,n)))error('Subnet WAN/LAN/VLAN chồng lấn.');ranges.push(n);if(router)routerIPs.push(n.n)}
+  const combo=model==='2928be'?one(c.combo||'2',['2','3'],'Cổng combo WAN'):null
+  const wan=i=>i===1?'WAN1':model==='2928be'?'WAN'+combo+' (P'+combo+(combo==='2'?' SFP+':' RJ45')+')':'WAN2 (P1)'
+  const rows=(kind,fn)=>{for(let i=0;i<counts[kind];i++){const g=k=>c[kind+i+'_'+k];if(!g('mode'))continue;if(g('mode')!=='set')error('Chế độ không hợp lệ.');try{fn(g,i)}catch(e){error(kind.toUpperCase()+' #'+(i+1)+': '+e.message)}}}
+  for(let i=0;i<p.wan;i++){
+   const type=c['type'+i];if(!type)continue
+   one(type,['dhcp','ppp','static'],'Loại WAN');active.push(i)
+   let line='Configuration → WAN → WAN Connections · '+wan(i+1)+' · '+({dhcp:'DHCP',ppp:'PPPoE (nhập tài khoản/mật khẩu trực tiếp trên router)',static:'IP tĩnh'})[type]
+   if(i===1)line+=' · Configuration → Physical Interface: '+(model==='2928be'?'chọn WAN combo P'+combo+', cổng LAN combo khác; không đồng thời dùng P2 và P3 làm WAN':'chuyển P1 thành WAN2, giữ cổng LAN quản trị khác')
+   if(type==='static'){const n=net(c['ip'+i],c['prefix'+i],'WAN tĩnh',true),gw=ip(c['gw'+i],'Gateway WAN');if(gw<=n.lo||gw>=n.hi||gw===n.n)error('Gateway WAN phải cùng subnet và khác IP WAN.');addRange(n);line+=' · '+c['ip'+i]+'/'+c['prefix'+i]+' · gateway '+c['gw'+i]}
+   if(c['tag'+i])line+=' · VLAN ISP '+int(c['tag'+i],1,4094,'VLAN ISP')
+   checks.push(line+'. Kiểm tra trạng thái kết nối, không đổi cổng quản trị.')
+  }
+  if(c.lb){if(active.length<2)error('Chọn hai WAN để cân bằng tải.');one(c.lb,['ip','session'],'Chế độ cân bằng tải');checks.push('Configuration → WAN → LB & Failover / Link Health Check: chọn các đường hoạt động, cân bằng '+(c.lb==='ip'?'theo IP':'theo phiên')+' nếu firmware cung cấp; đặt trọng số theo tốc độ đo và thử ngắt từng WAN.')}
+  if(c.lan==='yes'){
+   const n=net(c.router,c.bits,'LAN1',true);addRange(n,true)
+   let line='Configuration → LAN → LANs · LAN1 '+c.router+'/'+c.bits
+   if(c.pool==='on'){const a=ip(c.start,'DHCP đầu'),b=ip(c.end,'DHCP cuối');if(a<=n.lo||b>=n.hi||b<a||(a<=n.n&&b>=n.n))error('Dải DHCP phải cùng LAN và loại trừ IP router.');line+=' · DHCP '+c.start+'–'+c.end}else if(c.pool==='off')line+=' · DHCP tắt'
+   if(c.dns||c.alt){ip(c.dns,'DNS chính');ip(c.alt,'DNS phụ');line+=' · DNS '+c.dns+', '+c.alt}
+   checks.push(line+'. Giữ đường quản trị tại chỗ; xác minh DHCP sau khi lưu.')
+  }
+  rows('vlan',g=>{const vid=int(g('vid'),1,4094,'VLAN ID'),lan=int(g('lan'),2,p.lan,'LAN'),n=net(g('gateway'),g('bits'),'Gateway VLAN',true);unique('VID',vid);unique('LAN',lan);addRange(n,true);const trunk=g('trunk');if(trunk&&!p.ports.slice(1).includes(+trunk))error('Cổng trunk không hợp lệ.');checks.push('Configuration → LAN → LANs / VLAN List / Interface VLAN: LAN'+lan+' '+g('gateway')+'/'+g('bits')+' · VID '+vid+(trunk?' · trunk P'+trunk:'')+'. Tạo VLAN và gán tagged/untagged, kiểm tra DHCP; giữ cổng quản trị P'+p.ports[0]+' untagged, chỉ cho phép Inter-LAN Routing khi cần.')})
+  rows('fw',g=>{const rank=int(g('rule'),1,p.rules,'Thứ tự tham chiếu'),dir=one(g('dir'),['0','1','2'],'Hướng'),from=(dir==='1'?wan(int(g('from'),1,p.wan,'WAN nguồn')):'LAN'+int(g('from'),1,p.lan,'LAN nguồn')),to=(dir==='0'?wan(int(g('to'),1,p.wan,'WAN đích')):'LAN'+int(g('to'),1,p.lan,'LAN đích'));if(from===to)error('Nguồn và đích phải khác nhau.');const action=one(g('action'),dir==='1'?['1']:['0','1'],'Hành động'),log=one(g('log'),['0','1'],'Syslog');unique('Firewall',rank);checks.push('Security → Firewall Filters → IP Filters · tham chiếu #'+rank+' · '+from+' → '+to+' · '+(action==='1'?'Chặn':'Cho qua')+' · log '+(log==='1'?'bật':'tắt')+'. Chọn chính xác source/destination object, dịch vụ và thứ tự trong Web UI; giữ nguyên policy mặc định, không cho phép WAN vào quản trị.')})
+  rows('nat',g=>{const idx=int(g('slot'),1,p.nat,'NAT tham chiếu'),n=name(g('name'),'Tên NAT'),proto=one(g('proto'),['tcp','udp'],'Giao thức'),pub=int(g('pub'),1,65535,'Port ngoài'),pri=int(g('pri'),1,65535,'Port trong'),w=wan(int(g('wan'),1,p.natWan,'WAN')),host=ip(g('host'),'IP đích'),source=ip(g('sourceIp'),'IPv4 nguồn tin cậy');if(routerIPs.includes(host))error('Không forward về router.');if(host===source)error('IP nguồn và đích phải khác nhau.');unique('NAT',idx);unique('Port NAT',w+proto+pub);checks.push('Configuration → NAT → Port Forwarding · '+n+' · '+w+' · '+proto.toUpperCase()+' '+pub+' → '+g('host')+':'+pri+' · chỉ nguồn '+g('sourceIp')+'/32. Tạo IP object/firewall giới hạn nguồn trước khi bật; nếu không thể giới hạn, giữ rule tắt. Không dùng Any/DMZ, không forward quản trị.')})
+  rows('vpn',g=>{const idx=int(g('slot'),1,p.vpn,'VPN tham chiếu'),n=name(g('name'),'Tên VPN');ip(g('peer'),'IPv4 peer');const a=net(g('local'),g('localBits'),'Mạng local'),b=net(g('remote'),g('bits'),'Mạng remote');if(overlap(a,b)||[...ranges,...remote].some(r=>overlap(r,b)))error('Mạng VPN đầu xa chồng lấn.');remote.push(b);unique('VPN',idx);checks.push('VPN → Site-to-Site VPN → IPsec · '+n+' · peer '+g('peer')+' · '+g('local')+'/'+g('localBits')+' ↔ '+g('remote')+'/'+g('bits')+'. Chọn IKEv2/AES/SHA-256/PFS nếu hai đầu hỗ trợ; nhập PSK mạnh trực tiếp trên router, giữ tunnel tắt đến khi nghiệm thu.')})
+  rows('qos',g=>{const i=int(g('wan'),1,p.wan,'WAN'),dir=one(g('direction'),['1','2','3'],'Chiều QoS'),d=int(g('down'),1,p.rate[i-1],'Download kbps'),u=int(g('up'),1,p.rate[i-1],'Upload kbps'),r=[1,2,3].map(k=>int(g('r'+k),1,97,'Class '+k)),sum=r.reduce((a,b)=>a+b,0);if(sum>=100)error('Tổng tỷ lệ dưới 100%.');unique('QoS',i);let line='Configuration → Bandwidth Management → QoS Setup · '+wan(i)+' · '+({'1':'Download','2':'Upload','3':'Hai chiều'})[dir]+' · '+d+'/'+u+' kbps · tỷ lệ mục tiêu '+r.join('/')+'/'+(100-sum)+'%';if(g('classHost')){ip(g('classHost'),'IP ưu tiên');line+=' · host '+g('classHost')+' class '+int(g('class'),1,3,'Class')+' · dịch vụ '+one(g('service'),['1','2','7','22','27'],'Dịch vụ').replace(/^(1|2|7|22|27)$/,x=>({'1':'Any','2':'DNS','7':'HTTPS','22':'SIP','27':'SSH'})[x])}checks.push(line+'. Điều chỉnh theo lớp/dịch vụ thực tế trên firmware, đo tốc độ/độ trễ và xác minh đơn vị trước khi bật.')})
+  return {commands:[],checks}
+ }
  function compile(model,c){
   const p=profiles[model];if(!p)error('Model DrayTek không được hỗ trợ.')
+  if(p.modern)return modern(model,c,p)
   const commands=[],checks=[],seen=new Set(),ranges=[],remoteRanges=[]
   const unique=(k,v,label)=>{const s=k+':'+v;if(seen.has(s))error(label+' bị trùng.');seen.add(s)}
   const rows=(kind,fn)=>{for(let i=0;i<counts[kind];i++){

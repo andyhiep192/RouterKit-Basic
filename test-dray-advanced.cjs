@@ -1,6 +1,6 @@
 const assert=require('node:assert/strict')
 const plan=require('./dist/dray.js'),A=plan.advanced
-const models=Object.keys(A.profiles)
+const models=Object.keys(A.profiles).filter(m=>!A.profiles[m].modern)
 const data={
  vlan0_mode:'set',vlan0_slot:'1',vlan0_vid:'20',vlan0_lan:'2',vlan0_gateway:'192.168.20.1',vlan0_bits:'24',
  fw0_mode:'set',fw0_set:'2',fw0_rule:'1',fw0_dir:'2',fw0_from:'2',fw0_to:'1',fw0_action:'1',fw0_log:'1',
@@ -52,4 +52,12 @@ for(const m of models){
 }
 assert.throws(()=>plan.compile('2865',{...data,qos0_wan:'1'}),/DSL/)
 for(const [name,size,want] of [['backup.cfg',32,true],['BACKUP.CFG',16,true],['backup.txt',32,false],['fake.cfg',0,false],['../bad.cfg',20,false],['large.cfg',33554433,false]])assert.equal(A.safeFilename(name,size),want)
-console.log('8 model advanced CLI + invalid inputs, masking, CFG filename tests passed')
+for(const m of ['2928be','2136ax']){
+ const v={...data,nat0_sourceIp:'198.51.100.5',type0:'dhcp',type1:'dhcp',lb:'ip',combo:'3',vlan0_trunk:String(A.profiles[m].ports[1]),qos0_down:'900000'}
+ const result=A.compile(m,v);assert.equal(plan.compile(m,v),'');assert.equal(result.commands.length,0);assert.equal(result.checks.length,8)
+ for(const marker of ['WAN Connections','VLAN List','IP Filters','Port Forwarding','Site-to-Site VPN','QoS Setup','198.51.100.5'])assert.ok(result.checks.join(' ').includes(marker))
+ assert.ok(!result.checks.join(' ').includes(v.vpn0_key));assert.throws(()=>A.compile(m,{...v,nat0_sourceIp:''}));assert.throws(()=>A.compile(m,{...v,vlan0_vid:'4095'}));assert.throws(()=>A.compile(m,{...v,qos0_down:'10000001'}));assert.throws(()=>A.compile(m,{...v,fw0_dir:'1',fw0_action:'0'}));
+ assert.match(result.checks.join(' '),m==='2928be'?/WAN3 \(P3 RJ45\)/:/WAN2 \(P1\)/)
+}
+assert.ok(!A.profiles['2926ac'])
+console.log('7 legacy + 2 DrayOS5 advanced profiles + invalid inputs, masking, CFG filename tests passed')

@@ -15,7 +15,7 @@ import sys
 from pathlib import Path
 from urllib.parse import urlsplit
 
-MODELS = ("2915", "2926", "2926ac", "2927", "2927F", "2927ac", "2865", "3910")
+MODELS = ("2915", "2926", "2928be", "2136ax", "2927", "2927F", "2927ac", "2865", "3910")
 CASES = ("baseA", "baseB", "change", "revert", "wan", "lan", "vlan", "firewall", "nat", "vpn", "qos")
 MAX_FILE = 32 * 1024 * 1024
 PRIVATE = tuple(ipaddress.ip_network(n) for n in ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16"))
@@ -100,7 +100,7 @@ def capture(args):
     except ImportError as e:
         raise ValueError("Install Playwright locally: python -m pip install playwright; python -m playwright install chromium") from e
     print("A new temporary browser opens. No credentials are stored by the collector.")
-    print("Sign in manually, verify model/firmware, then open System Maintenance > Configuration Backup.")
+    print("Sign in manually, verify model/firmware, then open System Maintenance > Configuration Backup / Backup & Restore (DrayOS 5).")
     print("After navigating there, press Enter in this console; then click the router's native Backup button.")
     with sync_playwright() as pw:
         browser = pw.chromium.launch(headless=False)

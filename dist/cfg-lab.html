@@ -7,7 +7,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'none'; img-src 'self' data:; base-uri 'none'; object-src 'none'; form-action 'none'">
 <title>RouterKit · CFG Lab DrayTek</title>
 <link rel="stylesheet" href="cfg-lab.css?v=2">
-<script src="cfg-lab.js?v=3" defer></script>
+<script src="cfg-lab.js?v=5-3" defer></script>
 </head>
 <body>
 <header><div class="brand"><img src="logo.svg" alt="" width="32" height="32">RouterKit <span> / DrayTek CFG Lab</span></div><a id="back" href="index.html#draytek">← Cấu hình DrayTek</a></header>
@@ -22,16 +22,16 @@
 <h2>1. Hồ sơ thiết bị thử</h2>
 <div class="grid">
 <label>Model<select id="model"></select></label>
-<label>Firmware / build chính xác<input id="firmware" placeholder="Ví dụ: 4.x.x (build)" maxlength="64" autocomplete="off" spellcheck="false"></label>
+<label>Firmware / build chính xác<input id="firmware" placeholder="Ví dụ: 5.x.x (build)" maxlength="64" autocomplete="off" spellcheck="false"></label>
 <label>Hardware revision (nếu có)<input id="hardware" placeholder="Không nhập serial/MAC" maxlength="64" autocomplete="off" spellcheck="false"></label>
-<label>Profile version (nếu có)<input id="profile" placeholder="Xem sys cfg status" maxlength="64" autocomplete="off" spellcheck="false"></label>
+<label>Profile version (nếu có)<input id="profile" placeholder="Nếu firmware cung cấp" maxlength="64" autocomplete="off" spellcheck="false"></label>
 <label>Chế độ backup (giống nhau cho tất cả mẫu)<select id="mode"><option value="unknown">Chọn chế độ</option><option value="not-protected">Không đặt mật khẩu backup ngoài</option><option value="password-protected">Có mật khẩu backup ngoài</option></select></label>
 </div>
-<p class="muted">Vigor2926 và Vigor2926ac có hồ sơ cấu hình và nghiên cứu riêng theo DrayOS 3.x; không dùng chung hồ sơ Vigor2927ac và chưa được chứng nhận Restore. Nếu dùng iPhone, truy cập router qua Wi-Fi lab, tải CFG vào ứng dụng Tệp và đổi tên từng mẫu trước khi chọn tại đây.</p><p class="muted">Không cần IP public, tên tài khoản, mật khẩu hay mã định danh. Với SSH trên LAN lab, <code>sys version</code> và <code>sys cfg status</code> chỉ đọc thông tin; tuyệt đối không chạy lệnh reset.</p>
+<p class="muted">Vigor2926 dùng DrayOS 3.x; Vigor2928be và Vigor2136ax dùng DrayOS 5, cần mẫu CFG riêng từng model/build. Chưa được chứng nhận Restore. Nếu dùng iPhone, truy cập router qua Wi-Fi lab, tải CFG vào ứng dụng Tệp và đổi tên từng mẫu trước khi chọn tại đây.</p><p class="muted">Không cần IP public, tên tài khoản, mật khẩu hay mã định danh. Với SSH trên LAN lab, <code>sys version</code> và <code>sys cfg status</code> chỉ đọc thông tin; tuyệt đối không chạy lệnh reset.</p>
 </section>
 <section class="panel">
 <h2>2. Chọn các bản CFG</h2>
-<p>Tạo bằng <strong>System Maintenance → Configuration Backup</strong>. Bốn mẫu đầu là bắt buộc cho bước khảo sát đầu tiên. Các mẫu module sau nên bắt đầu từ cùng baseline đã lưu, mỗi lần chỉ sửa một mục độc lập. Không dùng backup hệ thống thật.</p>
+<p>Tạo bằng <strong>System Maintenance → Configuration Backup / Backup &amp; Restore</strong>. Bốn mẫu đầu là bắt buộc cho bước khảo sát đầu tiên. Các mẫu module sau nên bắt đầu từ cùng baseline đã lưu, mỗi lần chỉ sửa một mục độc lập. Không dùng backup hệ thống thật.</p>
 <div id="files"></div>
 </section>
 <section class="panel">

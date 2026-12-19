@@ -18,4 +18,6 @@ Nguồn ảnh sản phẩm chính hãng trên mikrotik.com. Tên tệp được 
 - Vigor2927F — https://www.anphat.vn/images/anphat/products/Draytek/Vigor2927F/Vigor2927F_w2d.jpg
 - Vigor2927ac — https://www.draytek.com/assets/images/products/2927/2927ac_front_new_H1125.png
 
-- Vigor2926 và Vigor2926ac — mặt cổng chính hãng, trích ảnh nhúng từ User Guide V1.4 (PDF physical pages 18 & 20; [nguồn tải của DrayTek Australia](https://www.draytek.com.au/support/downloads/vigor2926-series/)), lưu WebP offline.
+- Vigor2926 — mặt cổng chính hãng, trích ảnh nhúng từ User Guide V1.4 (PDF physical page 18; [nguồn tải của DrayTek Australia](https://www.draytek.com.au/support/downloads/vigor2926-series/)), lưu WebP offline.
+
+- Vigor2928be — [ảnh interface chính hãng có chú thích cổng](https://www.draytek.com/assets/images/products/2928/2928be_interface.png), chuyển WebP; Vigor2136ax — [ảnh góc trái chính hãng](https://www.draytek.com/assets/images/products/2136/2136ax_left_H1125.png), chuyển WebP. Bỏ ảnh 2926ac khỏi danh mục hiện hành.

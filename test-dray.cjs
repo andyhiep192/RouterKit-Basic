@@ -13,7 +13,7 @@ assert.ok(plan('2865','single',[['Ethernet',500,5]],g).text)
 assert.deepEqual(plan('2927','fail',w,g).shares,[100,0])
 assert.ok(run('2927',w,[['X',30,10,236]]).errors)
 console.log('11 DrayTek assertions passed')
-for(const m of ['2915','2865','2926','2926ac','2927','2927F','2927ac','3910']){
+for(const m of ['2915','2865','2926','2927','2927F','2927ac','3910']){
  const gen=c=>plan.compile(m,c)
  assert.equal(gen({}),'')
  assert.equal(gen({type1:'dhcp'}),'internet -W 2 -M 2')
@@ -28,7 +28,7 @@ for(const m of ['2915','2865','2926','2926ac','2927','2927F','2927ac','3910']){
 }
 assert.match(plan.compile('3910',{type7:'dhcp'}),/-W 8/)
 assert.match(plan.compile('2927F',{type0:'dhcp',tag0:'35',type1:'dhcp',lb:'ip'}),/wan vlan wan 1 tag 35/)
-for(const m of ['2926','2926ac']){
+for(const m of ['2926']){
  assert.match(run(m).text,/P5/)
  const code=plan.compile(m,{type0:'dhcp',tag0:'35',type1:'dhcp',lb:'ip'})
  assert.match(code,/wan vlan wan 1 tag 35/)
@@ -38,4 +38,9 @@ for(const m of ['2926','2926ac']){
  assert.match(dns,/srv dhcp dns1 1.1.1.1/)
  assert.doesNotMatch(dns,/dns1 lan1/)
 }
-console.log('8 model CLI tests passed')
+for(const m of ['2928be','2136ax']){
+ assert.ok(require('fs').existsSync('dist/routers/v'+m+'.webp'))
+ assert.equal(plan.compile(m,{type0:'ppp',user0:'test',pass0:'secret'}),'');assert.match(plan.advanced.compile(m,{type0:'ppp'}).checks[0],/PPPoE/)
+ assert.throws(()=>plan.compile(m,{type0:'static',ip0:'192.0.2.2',gw0:'192.0.3.1',prefix0:'30'}))
+}
+console.log('7 legacy CLI + 2 DrayOS5 tests passed')

@@ -20,7 +20,7 @@ const {JSDOM}=require('jsdom'),assert=require('node:assert/strict'),fs=require('
   for(let i=0;i<40&&!by(which+'-info').textContent.includes('SHA-256:');i++)await new Promise(r=>setTimeout(r,10))
   assert.match(by(which+'-info').textContent,/SHA-256:/)
  }
- for(const model of ['2927','2915','2926','2926ac','2927F','2927ac','2865','3910']){
+ for(const model of ['2927','2915','2926','2927F','2927ac','2865','3910']){
   d.querySelector('[data-model="'+model+'"]').click()
   assert.equal(d.querySelector('[data-model="'+model+'"]').getAttribute('aria-pressed'),'true')
   for(const [i,k] of [[2,'vlan'],[3,'fw'],[4,'nat'],[5,'vpn'],[6,'qos']]){
@@ -45,15 +45,15 @@ const {JSDOM}=require('jsdom'),assert=require('node:assert/strict'),fs=require('
   by('native-save').click();assert.equal(downloadName,'after.cfg')
   assert.deepEqual([...new Uint8Array(await fileBlob.arrayBuffer())],[0,1,3])
  }
- d.querySelector('[data-model="2926ac"]').click()
- for(const k of ['vlan','fw','nat','vpn','qos'])field(k+'0_mode','')
- tab(3);field('fw0_mode','set')
- tab(7);assert.equal(by('code').textContent,'');assert.match(by('warn').textContent,/Web UI/);assert.equal(by('export').disabled,true)
- assert.equal(by('checklist').hidden,false);by('check-save').click();assert.equal(downloadName,'Vigor2926ac-kiem-tra.txt')
- tab(9);assert.equal(by('opt').hidden,false)
+ assert.equal(d.querySelector('[data-model="2926ac"]'),null)
+ for(const m of ['2928be','2136ax']){
+  d.querySelector('[data-model="'+m+'"]').click();tab(0);field('type0','ppp');assert.equal(d.querySelector('[name="pass0"]'),null)
+  tab(3);field('fw0_mode','set');tab(7);assert.equal(by('code').textContent,'');assert.match(by('warn').textContent,/Web UI/);assert.equal(by('export').disabled,true);assert.equal(by('checklist').hidden,false);by('check-save').click();assert.equal(downloadName,'Vigor'+m+'-kiem-tra.txt')
+  tab(8);assert.match(d.querySelector('#dv-cfg a').href,new RegExp('model='+m));tab(9);assert.equal(by('opt').hidden,false)
+ }
  d.querySelector('[data-model="2927"]').click()
  tab(5);assert.equal(d.querySelector('[name="vpn0_key"]').value,'')
  tab(8);assert.equal(by('native-save').disabled,true)
  dom.window.close()
- console.log('8 model DOM navigation, secret clearing/masking, CFG SHA-256, byte-exact download tests passed')
+ console.log('9 model DOM navigation, secret clearing/masking, CFG SHA-256, byte-exact download tests passed')
 })().catch(e=>{console.error(e);process.exit(1)})
