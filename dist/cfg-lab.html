@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'none'; img-src 'self' data:; base-uri 'none'; object-src 'none'; form-action 'none'">
+<title>RouterKit · CFG Lab DrayTek</title>
+<link rel="stylesheet" href="cfg-lab.css?v=1">
+<script src="cfg-lab.js?v=1" defer></script>
+</head>
+<body>
+<header><div class="brand"><img src="logo.svg" alt="" width="32" height="32">RouterKit <span> / DrayTek CFG Lab</span></div><a id="back" href="index.html#draytek">← Cấu hình DrayTek</a></header>
+<main>
+<section class="intro">
+<div class="tag">NGHIỆM THU ĐỊNH DẠNG NATIVE</div>
+<h1>Phân tích mẫu CFG DrayTek</h1>
+<p>Tạo hồ sơ mẫu theo model và firmware để nghiên cứu cách xuất cấu hình gốc. Chỉ chạy trên bộ dữ liệu router thử nghiệm: không gửi file lên mạng, không giải mã, sửa tệp hoặc tạo CFG giả.</p>
+<div class="safe"><strong>Chưa chứng nhận khả năng tạo CFG offline.</strong> Cần import trên router thử cùng model, firmware và kiểm tra cấu hình sau khởi động để nghiệm thu thật.</div>
+</section>
+<section class="panel">
+<h2>1. Hồ sơ thiết bị thử</h2>
+<div class="grid">
+<label>Model<select id="model"></select></label>
+<label>Firmware / build chính xác<input id="firmware" placeholder="Ví dụ: 4.x.x (build)" maxlength="64" autocomplete="off" spellcheck="false"></label>
+<label>Hardware revision (nếu có)<input id="hardware" placeholder="Không nhập serial/MAC" maxlength="64" autocomplete="off" spellcheck="false"></label>
+<label>Profile version (nếu có)<input id="profile" placeholder="Xem sys cfg status" maxlength="64" autocomplete="off" spellcheck="false"></label>
+<label>Chế độ backup (giống nhau cho tất cả mẫu)<select id="mode"><option value="unknown">Chọn chế độ</option><option value="not-protected">Không đặt mật khẩu backup ngoài</option><option value="password-protected">Có mật khẩu backup ngoài</option></select></label>
+</div>
+<p class="muted">Không cần IP public, tên tài khoản, mật khẩu hay mã định danh. Với SSH trên LAN lab, <code>sys version</code> và <code>sys cfg status</code> chỉ đọc thông tin; tuyệt đối không chạy lệnh reset.</p>
+</section>
+<section class="panel">
+<h2>2. Chọn các bản CFG</h2>
+<p>Tạo bằng <strong>System Maintenance → Configuration Backup</strong>. Bốn mẫu đầu là bắt buộc cho bước khảo sát đầu tiên. Các mẫu module sau nên bắt đầu từ cùng baseline đã lưu, mỗi lần chỉ sửa một mục độc lập. Không dùng backup hệ thống thật.</p>
+<div id="files"></div>
+</section>
+<section class="panel">
+<h2>3. So sánh và xuất hồ sơ</h2>
+<label class="check"><input type="checkbox" id="lab-only"><span>Tôi xác nhận tất cả mẫu từ cùng router thử, model, firmware và chế độ backup; không chứa dữ liệu vận hành hoặc thông tin đăng nhập thật.</span></label>
+<p id="status" role="status" aria-live="polite">Chọn đủ 4 mẫu CFG thử nghiệm.</p>
+<div class="actions"><button id="analyze" disabled>Phân tích mẫu cục bộ</button><button id="download" disabled>Tải hồ sơ JSON</button><button id="reset" class="quiet">Xóa lựa chọn</button></div>
+<div id="output" hidden>
+<h3 id="summary"></h3><p id="finding"></p>
+<div class="table-scroll"><table><thead><tr><th>Mẫu so với A</th><th>Byte</th><th>Δ kích thước</th><th>Vị trí khác*</th><th>Prefix</th><th>Suffix</th></tr></thead><tbody id="rows"></tbody></table></div>
+<p class="muted">* So sánh tại cùng offset của phần có độ dài chung, không xác định được ý nghĩa trường cấu hình, thuật toán mã hóa hoặc checksum. JSON chứa model/firmware, hash SHA-256, số byte và thống kê; không chứa tên file hay nội dung nhị phân.</p>
+</div>
+</section>
+<section class="panel">
+<h2>Điều kiện chứng nhận thực tế</h2>
+<ol><li>Router thử cô lập, có backup rollback và đường quản trị LAN tại chỗ.</li><li>CFG gốc từ router hoặc CFG được tạo qua công cụ đã xác thực riêng theo model/firmware.</li><li>Restore thành công, reboot và kiểm tra WAN, LAN/DHCP, VLAN, Firewall, NAT, VPN, QoS theo các ca đã thay đổi.</li><li>Khôi phục baseline, xác nhận router hoạt động bình thường.</li></ol>
+<p class="muted">Không mở SSH/Telnet ra Internet; không chia sẻ file CFG sản xuất. Nghiên cứu mẫu quãng byte không thay thế kiểm tra phần cứng.</p>
+</section>
+</main><footer>RouterKit · DrayTek CFG Lab · Chỉ xử lý cục bộ</footer>
+</body>
+</html>

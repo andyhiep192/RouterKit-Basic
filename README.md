@@ -132,3 +132,9 @@ DrayOS có định dạng backup riêng (có thể mã hóa); tài liệu công 
 4. Tải lại file sau cấu hình **nguyên byte**, giữ tên gốc. Thử Restore trên thiết bị dự phòng tương thích, giữ bản rollback và truy cập tại chỗ. Mật khẩu backup, certificate, khóa và dữ liệu khác cần quản lý riêng theo firmware.
 
 Tài liệu: [DrayTek Resource Center](https://www.draytek.com/support/resources/), [Vigor2915 User Guide 1.2](https://draytek.pl/wp-content/uploads/2020/03/userguide_seriavigor2915_v1.2_en.pdf), các User Guide phía trên (CLI: ipf rule, srv nat portmap, vlan group/vid/tagged, vpn setup/option/l2lset, qos setup/class). Kiểm thử: `node test-dray-advanced.cjs`; tùy chọn `npm install --no-save jsdom@26` rồi `node test-dray-dom.cjs`. DOM test dùng file giả lập để kiểm tra byte, không phải CFG thiết bị. Chưa test trên firmware hay router vật lý.
+
+### CFG Lab — nghiên cứu xuất CFG trực tiếp (19/12/2026)
+
+Mục **Backup / Restore .cfg → Mở CFG Lab** hoặc `dist/cfg-lab.html`: lấy hồ sơ 4 mẫu cơ sở và 7 mẫu module cho đúng model/firmware, SHA-256/mức khác biệt được tính tại trình duyệt, xuất JSON metadata không gồm nội dung CFG/tên tệp. CSP cấm kết nối mạng từ công cụ. Không giải mã, không vá CFG, không chứng nhận Restore từ thống kê. Có prototype `tools/cfg-capture.py` để FordPC/Ubuntu local thu file native được người vận hành bấm Backup trên router lab private bằng browser tạm, không tự nhập mật khẩu, không tự ghi/restore. Cần cài Playwright local nếu dùng. Chi tiết chuẩn bị, bốn mẫu, test vật lý, giới hạn và lộ trình native/offline: [DRAYTEK-CFG-LAB.md](DRAYTEK-CFG-LAB.md).
+
+Kiểm thử `node test-cfg-lab.cjs`, `python test-cfg-capture.py`; DOM tùy chọn `npm install --no-save jsdom@26` rồi `node test-cfg-lab-dom.cjs`. Kiểm thử dùng bytes giả lập; chưa truy cập thiết bị thực.
