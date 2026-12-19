@@ -25,5 +25,5 @@ const assert=require('node:assert/strict'),{webcrypto}=require('node:crypto'),la
   assert.equal(nondeterministic.findings.revertIdentical,false)
   await assert.rejects(()=>lab.report(md,{baseA:a,baseB:a},webcrypto.subtle),/4 mẫu/)
  }
- console.log('CFG Lab: model validation, 7 profiles, hash/diff, required samples, metadata only passed')
+ console.log('CFG Lab: model validation, 8 profiles, hash/diff, required samples, metadata only passed')
 })().catch(e=>{console.error(e);process.exit(1)})

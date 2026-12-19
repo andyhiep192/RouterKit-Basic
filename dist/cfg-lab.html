@@ -7,7 +7,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'none'; img-src 'self' data:; base-uri 'none'; object-src 'none'; form-action 'none'">
 <title>RouterKit · CFG Lab DrayTek</title>
 <link rel="stylesheet" href="cfg-lab.css?v=2">
-<script src="cfg-lab.js?v=2" defer></script>
+<script src="cfg-lab.js?v=3" defer></script>
 </head>
 <body>
 <header><div class="brand"><img src="logo.svg" alt="" width="32" height="32">RouterKit <span> / DrayTek CFG Lab</span></div><a id="back" href="index.html#draytek">← Cấu hình DrayTek</a></header>
@@ -27,7 +27,7 @@
 <label>Profile version (nếu có)<input id="profile" placeholder="Xem sys cfg status" maxlength="64" autocomplete="off" spellcheck="false"></label>
 <label>Chế độ backup (giống nhau cho tất cả mẫu)<select id="mode"><option value="unknown">Chọn chế độ</option><option value="not-protected">Không đặt mật khẩu backup ngoài</option><option value="password-protected">Có mật khẩu backup ngoài</option></select></label>
 </div>
-<p class="muted">Vigor2926ac là hồ sơ nghiên cứu riêng, chưa có bộ CLI sinh cấu hình trong RouterKit; không dùng chung hồ sơ Vigor2927ac. Nếu dùng iPhone, truy cập router qua Wi-Fi lab, tải CFG vào ứng dụng Tệp và đổi tên từng mẫu trước khi chọn tại đây.</p><p class="muted">Không cần IP public, tên tài khoản, mật khẩu hay mã định danh. Với SSH trên LAN lab, <code>sys version</code> và <code>sys cfg status</code> chỉ đọc thông tin; tuyệt đối không chạy lệnh reset.</p>
+<p class="muted">Vigor2926 và Vigor2926ac có hồ sơ cấu hình và nghiên cứu riêng theo DrayOS 3.x; không dùng chung hồ sơ Vigor2927ac và chưa được chứng nhận Restore. Nếu dùng iPhone, truy cập router qua Wi-Fi lab, tải CFG vào ứng dụng Tệp và đổi tên từng mẫu trước khi chọn tại đây.</p><p class="muted">Không cần IP public, tên tài khoản, mật khẩu hay mã định danh. Với SSH trên LAN lab, <code>sys version</code> và <code>sys cfg status</code> chỉ đọc thông tin; tuyệt đối không chạy lệnh reset.</p>
 </section>
 <section class="panel">
 <h2>2. Chọn các bản CFG</h2>

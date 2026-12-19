@@ -1,6 +1,8 @@
 'use strict'
 ;(()=>{
 const models={
+ 2926:['1 WAN Gigabit · P5 WAN/LAN · 4 LAN Gigabit cố định · không Wi-Fi',['WAN 1','WAN 2 (P5)'],[1000,1000]],
+ '2926ac':['1 WAN Gigabit · P5 WAN/LAN · 4 LAN Gigabit cố định · Wi-Fi 5 hai băng tần',['WAN 1','WAN 2 (P5)'],[1000,1000]],
  2915:['1 WAN Gigabit · 1 WAN/LAN · 3 LAN cố định',['WAN 1','WAN 2'],[1000,1000]],
  '2927F':['WAN 1 SFP · WAN 2 Ethernet · 5 LAN Gigabit',['WAN 1 SFP','WAN 2'],[1000,1000]],
  '2927ac':['2 WAN Gigabit · 5 LAN · Wi-Fi 5 hai băng tần',['WAN 1','WAN 2'],[1000,1000]],
@@ -8,6 +10,9 @@ const models={
  2865:['1 DSL · 1 WAN/LAN Gigabit · 5 LAN Gigabit',['DSL','Ethernet'],[null,1000]],
  3910:['8 WAN/LAN gồm 2 SFP+ 10G, 2 Ethernet 2.5G và 4 Gigabit · 4 LAN Gigabit',Array.from({length:8},(_,i)=>'Đường '+(i+1)),[10000,10000,2500,2500,1000,1000,1000,1000]]
 }
+const legacy2926=m=>String(m).startsWith('2926')
+const taggedWAN=m=>String(m).startsWith('2927')||legacy2926(m)
+const productFamily=m=>legacy2926(m)?'2926':String(m).startsWith('2927')?'2927':m
 function plan(m,mode,lines,groups){
  const errors=[],limits=models[m][2],notes=[]
  if(!lines.length||lines.length>limits.length||mode==='single'&&lines.length!==1||mode!=='single'&&lines.length<2)errors.push('Kiểm tra số đường truyền.')
@@ -15,6 +20,7 @@ function plan(m,mode,lines,groups){
  const rates=lines.map(([name,d,u])=>{
  if(!valid(d)||!valid(u))errors.push(name+' cần tốc độ nguyên dương theo Mbps.')
  return Math.max(d,u)})
+ if(legacy2926(m))notes.push('WAN2 dùng cổng P5, không còn là LAN khi bật. Thông số hãng: NAT 500 Mbps, tăng tốc phần cứng tới 900 Mbps, IPsec 80 Mbps (điều kiện thử của hãng, không bảo đảm thực tế).')
  if(m==='3910')notes.push('Gán đường nhanh nhất cho SFP+ phù hợp module, tiếp đến cổng 2.5G. Số đường là thứ tự ưu tiên, không phải số cổng.')
  if(rates.some((v,i)=>(m==='2865'?lines[i][0]==='Ethernet'&&v>1000:v>limits[i])))errors.push('Tốc độ vượt khả năng cổng. Kiểm tra tốc độ hoặc xếp đường nhanh trước.')
  const seen=new Set(),nets=new Set()
@@ -43,7 +49,7 @@ if(typeof module!=='undefined'){module.exports=Object.assign(plan,{compile,advan
 const root=document.getElementById('draytek'),el=id=>root.querySelector('#dv-'+id)
 const num=(id,label,v)=>'<label>'+label+'<input type="number" inputmode="numeric" id="dv-'+id+'" value="'+v+'"></label>'
 const groups=['Quản trị','POS','Khách','Camera']
-root.innerHTML='<h1>Cấu hình DrayTek</h1><div class="dv-cards">'+[2927,2915,'2927F','2927ac',2865,3910].map(m=>'<button data-model="'+m+'"><img src="routers/v'+m+'.webp" alt="">Vigor'+m+'</button>').join('')+'</div><div id="dv-nav"></div><div id="dv-config"></div><div id="dv-opt" class="dv-grid" hidden><div class="dv-panel"><h2 id="dv-name"></h2><p id="dv-spec"></p><a id="dv-link" target="_blank" rel="noopener">Thông số DrayTek ↗</a><hr><label>Chế độ WAN<select id="dv-mode"><option value="single">Một WAN</option><option value="fail">Dự phòng</option><option value="balance">Cân bằng tải</option></select></label><div id="dv-wan"></div><hr><h2>Phân vùng mạng</h2><p>Mỗi mạng dùng 192.168.x.0/24. Nhập số máy kết nối cùng lúc để tính dải DHCP.</p>'+groups.map((g,i)=>'<strong>'+g+'</strong><div class="dv-pair" style="grid-template-columns:1fr 1fr 1fr">'+num('v'+i,'VLAN',10+i*10)+num('x'+i,'Số x',10+i*10)+num('n'+i,'Số máy',[10,8,80,16][i])+'</div>').join('')+'</div><div class="dv-panel"><h2>Phương án cấu hình</h2><p>Dữ liệu ban đầu là ví dụ. Nhập tốc độ đo thực tế. Áp dụng thủ công trong Web UI theo firmware của thiết bị.</p><div class="dv-meter" id="dv-meter"></div><output id="dv-out" aria-live="polite"></output><button class="btn primary" id="dv-save">Tải hướng dẫn .txt</button></div></div>'
+root.innerHTML='<h1>Cấu hình DrayTek</h1><div class="dv-cards">'+[2926,'2926ac',2927,'2927ac','2927F',2915,2865,3910].map(m=>'<button data-model="'+m+'"><img src="routers/v'+m+'.webp" alt="">Vigor'+m+'</button>').join('')+'</div><div id="dv-nav"></div><div id="dv-config"></div><div id="dv-opt" class="dv-grid" hidden><div class="dv-panel"><h2 id="dv-name"></h2><p id="dv-spec"></p><a id="dv-link" target="_blank" rel="noopener">Thông số DrayTek ↗</a><hr><label>Chế độ WAN<select id="dv-mode"><option value="single">Một WAN</option><option value="fail">Dự phòng</option><option value="balance">Cân bằng tải</option></select></label><div id="dv-wan"></div><hr><h2>Phân vùng mạng</h2><p>Mỗi mạng dùng 192.168.x.0/24. Nhập số máy kết nối cùng lúc để tính dải DHCP.</p>'+groups.map((g,i)=>'<strong>'+g+'</strong><div class="dv-pair" style="grid-template-columns:1fr 1fr 1fr">'+num('v'+i,'VLAN',10+i*10)+num('x'+i,'Số x',10+i*10)+num('n'+i,'Số máy',[10,8,80,16][i])+'</div>').join('')+'</div><div class="dv-panel"><h2>Phương án cấu hình</h2><p>Dữ liệu ban đầu là ví dụ. Nhập tốc độ đo thực tế. Áp dụng thủ công trong Web UI theo firmware của thiết bị.</p><div class="dv-meter" id="dv-meter"></div><output id="dv-out" aria-live="polite"></output><button class="btn primary" id="dv-save">Tải hướng dẫn .txt</button></div></div>'
 let m='2927',count=2,first=0
 const cache={},mode=()=>el('mode').value
 function rows(){
@@ -70,7 +76,7 @@ function choose(k){
  root.querySelectorAll('[data-model]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.model===m)))
  el('name').textContent='Vigor'+m
  el('spec').textContent=models[m][0]
- el('link').href='https://www.draytek.com/products/vigor'+m+'/'
+ el('link').href='https://www.draytek.com/products/vigor'+productFamily(m)+'/'
  rows()
 }
 root.addEventListener('input',e=>{e.stopPropagation();if(el('opt').contains(e.target)&&e.target.tagName==='INPUT')update()})
@@ -87,7 +93,7 @@ root.addEventListener('click',e=>{
 })
 
 function compile(model,c){
- const cmds=[],ranges=[],selected=[],family=model.startsWith('2927')
+ const cmds=[],ranges=[],selected=[],family=taggedWAN(model)
  const fail=t=>{throw Error(t)}
  function address(v){
  if(!/^(0|[1-9]\d{0,2})(\.(0|[1-9]\d{0,2})){3}$/.test(v)||v.split('.').some(x=>+x>255)||+v.split('.')[0]===0||+v.split('.')[0]>=224||+v.split('.')[0]===127)fail('Kiểm tra địa chỉ IPv4 '+v)
@@ -123,7 +129,9 @@ function compile(model,c){
  })
  if(family&&c.lb){
  if(selected.length<2)fail('Chọn cả hai WAN để cân bằng tải.')
- cmds.push('wan lb '+(c.lb==='ip'?'IP':'session'),'wan lb wan1 on','wan lb wan2 on')
+ if(!['ip','session'].includes(c.lb))fail('Chế độ cân bằng tải không hợp lệ.')
+ if(!legacy2926(model))cmds.push('wan lb '+(c.lb==='ip'?'IP':'session'))
+ cmds.push('wan lb wan1 on','wan lb wan2 on')
  }
  cmds.push(...A.compile(model,c).commands)
  if(c.lan==='yes'){
@@ -135,7 +143,8 @@ function compile(model,c){
  }else if(c.pool==='off')cmds.push('srv dhcp off')
  if(c.dns||c.alt){
  address(c.dns);address(c.alt)
- cmds.push('srv dhcp dns1 lan1 '+c.dns,'srv dhcp dns2 lan1 '+c.alt,'srv dhcp frcdnsmanl on')
+ const lanPrefix=legacy2926(model)?'':'lan1 '
+ cmds.push('srv dhcp dns1 '+lanPrefix+c.dns,'srv dhcp dns2 '+lanPrefix+c.alt,'srv dhcp frcdnsmanl on')
  }
  cmds.push('ip nmask '+n.mask,'ip addr '+c.router)
  }
@@ -158,22 +167,23 @@ function advancedPanels(){
   return '<section class="dv-rule"><h3>'+title+' '+(i+1)+'</h3>'+s('mode','Thao tác',{'':'Giữ nguyên',set:'Cấu hình'})+'<div data-advanced="'+k+'">'+make({i,f,n,s})+'</div></section>'
  }).join('')+'</div>'
  return block('vlan','VLAN','Tạo tag 802.1Q cho nhóm VLAN đã được chuẩn bị. Nhóm 0 quản trị được giữ nguyên; tạo subnet/DHCP và gán cổng trong Web UI trước khi áp dụng. Cổng LAN cố định đã đối chiếu: '+p.ports.map(x=>'P'+x).join(', ')+'.',({i,f,n,s})=>pair(s('slot','Nhóm VLAN (1–7)',optRange(1,7,'VLAN ')),n('vid','VLAN ID',20+i*10))+s('lan','LAN cần gán',optRange(2,p.lan,'LAN '))+pair(f('gateway','Gateway','192.168.'+(20+i*10)+'.1'),n('bits','CIDR',24))+s('trunk','Cổng trunk (tùy chọn)',{'':'Giữ membership',...Object.fromEntries(p.ports.slice(1).map(x=>[x,'P'+x]))})+'<p>Đối chiếu nhóm VLAN và VID chưa dùng, giữ cổng quản trị riêng. Không tự đổi DHCP hay bật VLAN toàn cục.</p>')+
- block('fw','Firewall','Data Filter IPv4 theo interface, không thay default policy. Chỉ chọn slot trống và Data Filter Set đang được gọi. Luôn sao lưu trước.',({i,f,n,s})=>pair(n('set','Data Filter Set (2–'+p.sets+')',2),n('rule','Rule (1–'+p.rules+')',i+1))+s('dir','Luồng',{'2':'LAN → LAN','0':'LAN → WAN','1':'WAN → LAN (chỉ chặn)'})+pair(n('from','Số interface nguồn',2),n('to','Số interface đích',1))+pair(s('action','Hành động',{'1':'Chặn ngay','0':'Cho qua ngay'}),s('log','Syslog',{'1':'Ghi log','0':'Không'}))+'<p>Chỉ sửa hành động/interface; rule phải chưa có IP object, service, lịch hoặc filter khác.</p>')+
- block('nat','NAT','Port Redirection TCP/UDP. Giới hạn theo IP Object/Group đã tạo trên router; không bật Any hoặc DMZ.',({i,f,n,s})=>pair(n('slot','Index (1–'+p.nat+')',i+1),f('name','Tên dịch vụ','svc'+(i+1)))+pair(s('proto','Giao thức',{tcp:'TCP',udp:'UDP'}),s('wan','WAN',optRange(1,p.natWan,'WAN ')))+pair(n('pub','Port công khai',8443+i),n('pri','Port nội bộ',443))+f('host','IP máy đích','192.168.1.10')+pair(s('sourceType','Giới hạn nguồn',{'0':'IP Object','1':'IP Group'}),n('source','Index nguồn đã có',1))+n('alias','WAN Alias index (1–32)',1)+'<p>Không chuyển tiếp cổng quản trị router; nên dùng VPN cho quản trị từ xa.</p>')+
+ block('fw','Firewall',(p.legacy2926?'Web UI checklist riêng cho DrayOS 2926. ':'')+'Data Filter IPv4 theo interface, không thay default policy. Chỉ chọn slot trống và Data Filter Set đang được gọi. Luôn sao lưu trước.',({i,f,n,s})=>pair(n('set','Data Filter Set (2–'+p.sets+')',2),n('rule','Rule (1–'+p.rules+')',i+1))+s('dir','Luồng',{'2':'LAN → LAN','0':'LAN → WAN','1':'WAN → LAN (chỉ chặn)'})+pair(n('from','Số interface nguồn',2),n('to','Số interface đích',1))+pair(s('action','Hành động',{'1':'Chặn ngay','0':'Cho qua ngay'}),s('log','Syslog',{'1':'Ghi log','0':'Không'}))+'<p>Chỉ sửa hành động/interface; rule phải chưa có IP object, service, lịch hoặc filter khác.</p>')+
+ block('nat','NAT',(p.legacy2926?'Web UI checklist riêng để không mất giới hạn IP nguồn. ':'')+'Port Redirection TCP/UDP. Giới hạn theo IP Object/Group đã tạo trên router; không bật Any hoặc DMZ.',({i,f,n,s})=>pair(n('slot','Index (1–'+p.nat+')',i+1),f('name','Tên dịch vụ','svc'+(i+1)))+pair(s('proto','Giao thức',{tcp:'TCP',udp:'UDP'}),s('wan','WAN',optRange(1,p.natWan,'WAN ')))+pair(n('pub','Port công khai',8443+i),n('pri','Port nội bộ',443))+f('host','IP máy đích','192.168.1.10')+pair(s('sourceType','Giới hạn nguồn',p.legacy2926?{'0':'IP Object'}:{'0':'IP Object','1':'IP Group'}),n('source','Index nguồn đã có',1))+n('alias','WAN Alias index (1–'+(p.natAlias||32)+')',1)+'<p>Không chuyển tiếp cổng quản trị router; nên dùng VPN cho quản trị từ xa.</p>')+
  block('vpn','VPN','IPsec site-to-site Dial-Out. Tạo profile và giữ tắt; cấu hình IKEv2, cipher và subnet local trên Web UI trước khi bật.',({i,f,n,s})=>pair(n('slot','Profile (1–'+p.vpn+')',i+1),f('name','Tên profile','branch'+(i+1)))+f('peer','IPv4 đầu xa')+pair(f('local','Mạng local','192.168.1.0'),n('localBits','CIDR local',24))+pair(f('remote','Mạng đầu xa','192.168.'+(100+i)+'.0'),n('bits','CIDR remote',24))+f('key','PSK ngẫu nhiên (20–49 ký tự)','','password')+'<p>PSK không lưu vào bộ nhớ biểu mẫu. Dùng thiết bị thử cô lập khỏi WAN. Không sinh PPTP, không tự bật tunnel.</p>')+
- block('qos','QoS','Băng thông theo WAN Ethernet; giới hạn CLI theo manual 1–100.000 kbps. Dùng Web UI nếu tốc độ lớn hơn hoặc dùng DSL. Đặt Class Rules trực tiếp trên router.',({i,f,n,s})=>s('wan','WAN',optRange(m==='2865'?2:1,p.wan,'WAN '))+s('direction','Chiều QoS',{'3':'Hai chiều','1':'Tải xuống','2':'Tải lên'})+pair(n('down','Download (kbps)',90000),n('up','Upload (kbps)',45000))+'<div class="dv-pair dv-trio">'+n('r1','Class 1 (%)',40)+n('r2','Class 2 (%)',30)+n('r3','Class 3 (%)',20)+'</div><p>Phần còn lại thuộc Others. Chọn mức theo băng thông đo thực tế.</p>'+f('classHost','IP máy ưu tiên (trống = không thêm rule)')+pair(s('class','QoS class',optRange(1,3,'Class ')),s('service','Dịch vụ',{'1':'Any','2':'DNS','7':'HTTPS','22':'SIP','27':'SSH'}))+'<p>Rule phân loại áp dụng chung; mỗi mục QoS có thể thêm một rule nếu cần.</p>')
+ block('qos','QoS',(p.legacy2926?'WAN2 thiết lập trong Web UI; CLI setup chỉ WAN1. ':'')+'Băng thông theo WAN Ethernet; giới hạn CLI theo manual 1–100.000 kbps. Dùng Web UI nếu tốc độ lớn hơn hoặc dùng DSL. Đặt Class Rules trực tiếp trên router.',({i,f,n,s})=>s('wan','WAN',optRange(m==='2865'?2:1,p.wan,'WAN '))+s('direction','Chiều QoS',{'3':'Hai chiều','1':'Tải xuống','2':'Tải lên'})+pair(n('down','Download (kbps)',90000),n('up','Upload (kbps)',45000))+'<div class="dv-pair dv-trio">'+n('r1','Class 1 (%)',40)+n('r2','Class 2 (%)',30)+n('r3','Class 3 (%)',20)+'</div><p>Phần còn lại thuộc Others. Chọn mức theo băng thông đo thực tế.</p>'+f('classHost','IP máy ưu tiên (trống = không thêm rule)')+pair(s('class','QoS class',optRange(1,3,'Class ')),s('service','Dịch vụ',{'1':'Any','2':'DNS','7':'HTTPS','22':'SIP','27':'SSH'}))+'<p>Rule phân loại áp dụng chung; mỗi mục QoS có thể thêm một rule nếu cần.</p>')
 }
 function cfgPanel(){
  return '<div class="dv-panel" id="dv-cfg"><h2>Backup / Restore CFG · Vigor'+m+'</h2><div class="dv-notice"><strong>File CFG gốc từ DrayTek</strong><p>RouterKit không tự tạo định dạng nhị phân riêng của DrayOS. Tệp CLI hoặc TXT không dùng được với Restore. Chỉ xuất lại nguyên vẹn CFG đã được router tạo; checksum không xác nhận khả năng restore.</p></div><ol class="dv-steps"><li>Trên router thử cùng model và firmware, mở System Maintenance → Configuration Backup, sao lưu trước khi thay đổi.</li><li>Áp dụng CLI từng lệnh tại chỗ; hoàn thành các mục kiểm tra Web UI. Nghiệm thu kết nối rồi sao lưu lần nữa.</li><li>Chọn hai bản CFG từ thiết bị thử. Sau khi xác nhận đúng model và firmware, tải lại bản sau cấu hình để dùng Restore trên thiết bị đích tương thích. Chuẩn bị truy cập quản trị tại chỗ.</li></ol><label>Firmware chính xác của router thử<input id="dv-fw-version" placeholder="Ví dụ: 4.x.x (build)" maxlength="60" autocomplete="off"></label><label>CFG trước thay đổi<input id="dv-before" type="file" accept=".cfg"></label><p id="dv-before-info">Chưa chọn tệp.</p><label>CFG sau cấu hình<input id="dv-after" type="file" accept=".cfg"></label><p id="dv-after-info">Chưa chọn tệp.</p><label class="dv-check"><input id="dv-attest" type="checkbox"> Tôi xác nhận hai CFG do Vigor'+m+' tạo, cùng firmware với thiết bị đích, và đã kiểm tra cấu hình trên router thử.</label><p id="dv-cfg-status" role="status">Không tải tệp lên mạng. Tệp có thể chứa thông tin nhạy cảm; ưu tiên backup mã hóa nếu firmware hỗ trợ.</p><button type="button" class="btn primary" id="dv-native-save" disabled>Tải CFG sau cấu hình (nguyên gốc)</button><p>Chứng chỉ, khóa hoặc dữ liệu riêng có thể cần sao lưu riêng. Không tự Restore hoặc reboot router.</p><a class="btn" href="cfg-lab.html?model='+m+'">Mở CFG Lab · Nghiệm thu model</a></div>'
 }
 function draw(){
- const family=m.startsWith('2927')
+ const family=taggedWAN(m)
  cfgState.before=cfgState.after=null;cfgState.revision++
  nav.innerHTML=names.map((v,i)=>'<button data-page="'+i+'">'+v+'</button>').join('')
- box.innerHTML='<form autocomplete="off"><div class="dv-panel"><h2>Vigor'+m+'</h2><p>'+models[m][0]+'</p><a target="_blank" rel="noopener" href="https://www.draytek.com/products/vigor'+(family?'2927':m)+'/">Thông số dòng máy ↗</a><p>Chỉ sửa các WAN được chọn. Kiểm tra số WAN và bật cổng tương ứng trên router trước khi chạy lệnh.</p>'+
+ box.innerHTML='<form autocomplete="off"><div class="dv-panel"><h2>Vigor'+m+'</h2><p>'+models[m][0]+'</p><a target="_blank" rel="noopener" href="https://www.draytek.com/products/vigor'+productFamily(m)+'/">Thông số dòng máy ↗</a><p>Chỉ sửa các WAN được chọn. Kiểm tra số WAN và bật cổng tương ứng trên router trước khi chạy lệnh.</p>'+
  models[m][1].map((v,i)=>'<hr>'+selectD('type'+i,m==='2865'?'WAN '+(i+1)+' · '+v:m==='3910'?'WAN '+(i+1):v,{'':'Giữ nguyên',dhcp:'IP động (DHCP)',ppp:'PPPoE',static:'IP tĩnh'})+
  '<div data-case="ppp">'+pair(field('user'+i,'Tài khoản'),field('pass'+i,'Mật khẩu','','password'))+'<p>CLI hỗ trợ 1–49 ký tự chữ, số và _ @ . + ! % = - (không bắt đầu bằng dấu trừ).</p></div><div data-case="static">'+pair(field('ip'+i,'IPv4 WAN'),field('prefix'+i,'Tiền tố CIDR','24'))+field('gw'+i,'Gateway')+'</div>'+(family?'<div data-case="tag">'+field('tag'+i,'VLAN nhà mạng · trống để giữ nguyên')+'</div>':'')).join('')+
  (family?'<hr>'+selectD('lb','Cân bằng tải',{'':'Giữ nguyên',ip:'Theo IP',session:'Theo phiên'}):'')+
+ (legacy2926(m)?'<p>DrayOS 3.x · P5 chuyển WAN2/LAN trong Web UI. Chọn đúng firmware; Firewall, NAT và WAN2 QoS dùng checklist Web UI, do cú pháp CLI 2926 khác 2927. Không tự reboot.</p>':'')+
  (m==='2865'?'<p>Thiết lập DSL và thông số đường dây trong Web UI trước.</p>':'')+
  '</div><div class="dv-panel"><h2>Mạng nội bộ LAN1</h2>'+selectD('lan','Địa chỉ LAN',{'':'Giữ nguyên',yes:'Cấu hình LAN1'})+'<div id="dv-local">'+pair(field('router','IP router','192.168.1.1'),field('bits','Tiền tố CIDR','24'))+selectD('pool','Máy chủ DHCP',{on:'Bật',off:'Tắt'})+'<div id="dv-pool">'+pair(field('start','IP bắt đầu','192.168.1.20'),field('end','IP kết thúc','192.168.1.200'))+'</div>'+pair(field('dns','DNS chính'),field('alt','DNS phụ'))+'<p>Để trống cả hai DNS để giữ nguyên. Đổi IP LAN có thể ngắt phiên quản trị.</p></div></div>'+
  advancedPanels()+
@@ -204,13 +214,13 @@ function refreshD(){
  const c=Object.fromEntries(new FormData(box.querySelector('form')))
  memory[m]=Object.fromEntries(Object.entries(c).filter(([k])=>!k.startsWith('pass')&&!/^vpn\d+_key$/.test(k)))
  box.querySelectorAll('[data-case]').forEach((d,i)=>{
- const v=d.parentNode.querySelectorAll('select[name^=type]')[Math.floor(i/(m.startsWith('2927')?3:2))].value
+ const v=d.parentNode.querySelectorAll('select[name^=type]')[Math.floor(i/(taggedWAN(m)?3:2))].value
  d.hidden=d.dataset.case==='tag'?!v:d.dataset.case!==v
  })
  box.querySelectorAll('[data-advanced]').forEach(d=>d.hidden=!c[d.dataset.advanced+'mode'])
  el('local').hidden=!c.lan;el('pool').hidden=c.pool!=='on'
  let code='',msg='',checks=[]
- try{code=compile(m,c);checks=A.compile(m,c).checks;if(!code)msg='Chọn cấu hình từ các danh mục để tạo lệnh.'}catch(e){msg=e.message}
+ try{code=compile(m,c);checks=A.compile(m,c).checks;if(!code)msg=checks.length?'Cấu hình này cần thực hiện trong Web UI. Tải checklist bên dưới; không sinh CLI chưa xác minh.':'Chọn cấu hình từ các danh mục để tạo lệnh.'}catch(e){msg=e.message}
  el('warn').textContent=msg
  el('checklist').hidden=!checks.length
  el('checks').textContent=checks.map((x,i)=>(i+1)+'. '+x).join('\n\n')
@@ -264,5 +274,6 @@ box.onclick=async e=>{
  try{await navigator.clipboard.writeText(code);el('warn').textContent='Đã sao chép lệnh.'}catch{el('warn').textContent='Không thể chép. Dùng nút tải lệnh.'}
  }else download(new Blob([code+'\n'],{type:'text/plain'}),'Vigor'+m+'-CLI.txt')
 }
-choose(m)
+const requested=new URLSearchParams(location.search).get('model')
+choose(Object.hasOwn(models,requested)?requested:m)
 })()

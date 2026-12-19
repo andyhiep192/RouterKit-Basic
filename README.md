@@ -110,7 +110,7 @@ Chọn model và khai báo riêng các WAN cần thay đổi. Có DHCP, PPPoE, I
 
 ### DrayTek · Firewall, NAT, VPN, VLAN, QoS (19/12/2026)
 
-Mỗi model trong sáu model có hồ sơ giới hạn CLI riêng. Có 3 mục VLAN, Firewall, NAT và QoS, cùng 2 profile VPN trên mỗi biểu mẫu (có thể lập thêm lô riêng). Mặc định mọi mục giữ nguyên. Không tự kết nối thiết bị hoặc gửi cấu hình lên máy chủ; mục Tối ưu mạng cũ vẫn độc lập.
+Mỗi model trong tám model có hồ sơ giới hạn CLI riêng (2926/2926ac hỗ trợ một số mục qua Web UI, xem phần cập nhật). Có 3 mục VLAN, Firewall, NAT và QoS, cùng 2 profile VPN trên mỗi biểu mẫu (có thể lập thêm lô riêng). Mặc định mọi mục giữ nguyên. Không tự kết nối thiết bị hoặc gửi cấu hình lên máy chủ; mục Tối ưu mạng cũ vẫn độc lập.
 
 | Module | CLI được tạo | Kiểm tra hoặc hoàn thành bằng Web UI |
 | --- | --- | --- |
@@ -139,4 +139,18 @@ Mục **Backup / Restore .cfg → Mở CFG Lab** hoặc `dist/cfg-lab.html`: l�
 
 Kiểm thử `node test-cfg-lab.cjs`, `python test-cfg-capture.py`; DOM tùy chọn `npm install --no-save jsdom@26` rồi `node test-cfg-lab-dom.cjs`. Kiểm thử dùng bytes giả lập; chưa truy cập thiết bị thực.
 
-Andy xác nhận Vigor2926ac/iPhone: thêm 2926ac làm hồ sơ CFG Lab thứ bảy độc lập (chưa sinh CLI model này), xem quy trình thử bằng Safari trong DRAYTEK-CFG-LAB.md.
+Andy xác nhận Vigor2926ac/iPhone: có hồ sơ CFG Lab độc lập, xem quy trình thử bằng Safari trong DRAYTEK-CFG-LAB.md.
+
+### Vigor2926 / Vigor2926ac — bổ sung danh mục cấu hình (19/12/2026)
+
+Hai model tách biệt trong danh mục và CFG Lab. Vigor2926 không Wi-Fi, Vigor2926ac có Wi-Fi 5 hai băng tần. 1 WAN Gigabit cố định, P5 WAN2/LAN, 4 LAN Gigabit cố định P1–P4, 2 USB; 8 LAN subnet theo thông số sản phẩm. Giới hạn bảo thủ theo User Guide V1.4 (CLI pp. 741–747, 782–785, 827–831, 839–842, 848–849, 880–884, 895–904, 923–926), không sao chép profile 2927.
+
+- WAN DHCP/PPPoE/Static, VLAN nhà mạng; cân bằng tải: CLI chỉ thêm WAN1/WAN2 làm member, chọn IP/session trong Web UI. WAN2 là P5.
+- LAN1/DHCP/DNS: cú pháp DNS 2926 không thêm `lan1`, một số thay đổi DHCP yêu cầu reboot; RouterKit không tự reboot.
+- VLAN: CLI tag/group trong dải 1–7 của manual cũ, bảo lưu nhóm 0/cổng quản trị; tạo/ghép subnet DHCP trong Web UI.
+- Firewall: biểu mẫu lọc hướng/interface và log xuất checklist Web UI; manual 2926 không xác nhận cờ -D/-I/-O và -F có log như 2927.
+- NAT: biểu mẫu port redirection theo IP Object nguồn và WAN Alias, 10 index CLI bảo thủ, 8 alias theo V1.4; xuất checklist Web UI. Không phát sinh lệnh NAT mở nguồn vì cú pháp portmap cũ thiếu source/alias.
+- VPN: IPsec dial-out, tối đa 32 profile LAN-to-LAN theo manual CLI, profile giữ tắt; đặt IKEv2/cipher và subnet local bằng Web UI trước khi bật.
+- QoS: setup WAN1 với cú pháp không có -W, giới hạn 100.000 kbps theo manual, WAN2 setup trực tiếp Web UI. Class theo IP/service CLI (dùng chung).
+- Có ảnh mặt cổng đúng model từ PDF hãng. Hỗ trợ chọn trực tiếp `?model=2926ac#draytek`; CFG Lab cập nhật 8 profile. Chưa tạo CFG offline, chưa test trên router/build thực tế.
+- Nguồn: [Vigor2926 Series product specifications](https://www.draytek.com/products/vigor2926/), [User Guide V1.4 và firmware](https://www.draytek.com.au/support/downloads/vigor2926-series/).

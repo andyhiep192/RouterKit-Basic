@@ -6,6 +6,8 @@
 })(globalThis,function(){
  const profiles={
   '2915':{lan:4,ports:[1,2,3],wan:2,natWan:2,nat:10,sets:12,rules:7,vpn:32},
+  '2926':{lan:8,ports:[1,2,3,4],wan:2,natWan:2,nat:10,sets:12,rules:7,vpn:32,legacy2926:true,natAlias:8},
+  '2926ac':{lan:8,ports:[1,2,3,4],wan:2,natWan:2,nat:10,sets:12,rules:7,vpn:32,legacy2926:true,natAlias:8},
   '2927':{lan:8,ports:[1,2,3,4,5],wan:2,natWan:2,nat:40,sets:12,rules:7,vpn:64},
   '2927F':{lan:8,ports:[1,2,3,4,5],wan:2,natWan:2,nat:40,sets:12,rules:7,vpn:64},
   '2927ac':{lan:8,ports:[1,2,3,4,5],wan:2,natWan:2,nat:40,sets:12,rules:7,vpn:64},
@@ -40,6 +42,10 @@
    if(mode!=='set')error('Chế độ '+kind+' không hợp lệ.')
    try{fn(get,i)}catch(e){error(kind.toUpperCase()+' #'+(i+1)+': '+e.message)}
   }}
+  if(p.legacy2926){
+   if(c.lb)checks.push('Vigor'+model+' · WAN >> General Setup: chọn chế độ cân bằng tải '+(c.lb==='ip'?'IP-based':'Session-based')+' trong Web UI. CLI wan lb chỉ thêm WAN1/WAN2 làm thành viên; không tự đổi thuật toán hoặc dựng failover.')
+   if(c.lan==='yes')checks.push('Vigor'+model+' · LAN1/DHCP: DNS CLI không có tham số lan1; cấu hình DNS chung có thể ảnh hưởng IP Routed Subnet. Đối chiếu gateway/DHCP trước khi áp dụng. Manual yêu cầu reboot với một số lệnh DHCP; không tự reboot.')
+  }
   if(c.lan==='yes')ranges.push(net(c.router,c.bits,'LAN1',true))
   for(let i=0;i<p.wan;i++)if(c['type'+i]==='static')ranges.push(net(c['ip'+i],c['prefix'+i],'WAN'+(i+1),true))
   rows('vlan',g=>{
@@ -65,16 +71,24 @@
    const log=one(g('log'),['0','1'],'Syslog')
    unique('fw',s+':'+r,'Filter Set/Rule')
    const base='ipf rule '+s+' '+r
+   if(p.legacy2926){
+    checks.push('Firewall Web UI (Vigor'+model+') · Filter Setup, Data Filter Set '+s+' / Rule '+r+' · '+from+' → '+to+' · '+(action==='1'?'Block Immediately':'Pass Immediately')+' · Syslog '+(log==='1'?'bật':'tắt')+'. Xác định Direction, Source/Destination LAN/WAN và subnet/object tương ứng trong Web UI; chỉ dùng slot trống thuộc chuỗi active, kiểm tra thứ tự. Không sinh CLI do manual 2926 không xác nhận cờ chọn hướng/interface/log kiểu 2927.')
+    return
+   }
    commands.push(base+' -e 0',base+' -D '+dir+' -I "e '+from+'" -O "e '+to+'" -F "'+action+' '+log+'"',base+' -e 1')
    checks.push('Firewall '+s+'/'+r+' · '+from+' → '+to+' · '+(action==='1'?'Chặn':'Cho qua')+'. CHỈ dùng rule trống (IP/service/schedule mặc định), xác minh Data Filter Set nằm trong chuỗi đang hoạt động và đúng thứ tự. Không thay rule quản trị. Kiểm tra IP, dịch vụ và thứ tự bằng '+base+' -v; thử lưu lượng cả hai chiều.')
   })
   rows('nat',g=>{
    const idx=int(g('slot'),1,p.nat,'NAT index'),n=name(g('name'),'Tên dịch vụ'),proto=one(g('proto'),['tcp','udp'],'Giao thức')
    const pub=int(g('pub'),1,65535,'Cổng ngoài'),pri=int(g('pri'),1,65535,'Cổng trong'),wan=int(g('wan'),1,p.natWan,'WAN')
-   const type=one(g('sourceType'),['0','1'],'Loại nguồn'),src=int(g('source'),1,type==='0'?192:32,'IP Object / Group nguồn (không mở Any)')
-   const host=ip(g('host'),'Host NAT'),alias=int(g('alias'),1,32,'WAN Alias')
+   const type=one(g('sourceType'),p.legacy2926?['0']:['0','1'],'Loại nguồn'),src=int(g('source'),1,type==='0'?192:32,'IP Object / Group nguồn (không mở Any)')
+   const host=ip(g('host'),'Host NAT'),alias=int(g('alias'),1,p.natAlias||32,'WAN Alias')
    if(c.lan==='yes'&&host===ranges[0].n)error('Không forward về IP quản trị router.')
    unique('nat',idx,'NAT index');unique('natport',wan+':'+alias+':'+proto+':'+pub,'Cổng NAT trên WAN')
+   if(p.legacy2926){
+    checks.push('NAT Web UI (Vigor'+model+') · NAT >> Port Redirection · Index '+idx+', tên '+n+', Single, WAN'+wan+' Alias '+alias+', '+proto.toUpperCase()+' '+pub+' → '+g('host')+':'+pri+', Source IP Object '+src+'. Tạo/kiểm tra IP Object nguồn tin cậy trước khi Enable; không chọn All, không công khai quản trị router. Manual CLI cũ không có đối số nguồn/alias nên RouterKit không sinh portmap add.')
+    return
+   }
    commands.push('srv nat portmap add '+[idx,n,proto,pub,type,src,g('host'),pri,'wan'+wan,alias].join(' '))
    checks.push('NAT '+idx+' · WAN'+wan+' '+proto.toUpperCase()+' '+pub+' → '+g('host')+':'+pri+'. Kiểm tra slot trống, WAN Alias '+alias+', IP Object/Group '+src+' đã giới hạn IP tin cậy, host đích cố định, không công khai quản trị router. Xác minh với srv nat portmap table; kiểm thử từ nguồn được phép và nguồn bị chặn.')
   })
@@ -99,7 +113,10 @@
    if(ratios.reduce((a,b)=>a+b,0)>=100)error('Tổng 3 lớp phải dưới 100% để còn lớp Others.')
    unique('qos',wan,'WAN QoS')
    // General setup CLI; numerical cap is the documented CLI range, not hardware throughput.
-   commands.push('qos setup -W '+wan+' -m '+mode+' -i '+down+' -o '+up+ratios.map((r,i)=>' -r '+(i+1)+':'+r).join(''))
+   if(p.legacy2926){
+    if(wan===1)commands.push('qos setup -m '+mode+' -i '+down+' -o '+up+ratios.map((r,i)=>' -r '+(i+1)+':'+r).join(''))
+    else checks.push('QoS WAN2 (Vigor'+model+') · Web UI: Bandwidth Management >> Quality of Service; chọn WAN2, hướng '+({1:'IN',2:'OUT',3:'BOTH'})[mode]+', IN/OUT '+down+'/'+up+' kbps, Class 1/2/3 '+ratios.join('/')+'%. Manual 2926 chỉ minh họa qos setup cho WAN1, không xác nhận cờ -W.')
+   }else commands.push('qos setup -W '+wan+' -m '+mode+' -i '+down+' -o '+up+ratios.map((r,i)=>' -r '+(i+1)+':'+r).join(''))
    if(g('classHost')){
     const addr=ip(g('classHost'),'Máy ưu tiên QoS'),cl=int(g('class'),1,3,'QoS Class'),service=one(g('service'),['1','2','7','22','27'],'Service QoS')
     unique('qoshost',addr+':'+service,'IP/dịch vụ QoS')

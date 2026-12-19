@@ -55,6 +55,7 @@ Browser temporary mở; tự login vào router lab bằng tài khoản riêng, k
 
 | Model | Firmware/build | Native restore | Offline generator |
 |---|---|---|---|
+| Vigor2926 | Chờ thiết bị | Chưa test | Chưa hỗ trợ |
 | Vigor2926ac (lab trước) | Chờ ảnh System Status | Chưa test | Chưa hỗ trợ |
 | Vigor2915 | Chờ thiết bị | Chưa test | Chưa hỗ trợ |
 | Vigor2927 | Chờ thiết bị | Chưa test | Chưa hỗ trợ |
@@ -76,7 +77,7 @@ Nghiệm thu từng dòng: (a) backup baseline; (b) tạo cấu hình mong muố
 
 ### Thiết bị Andy đã xác nhận: Vigor2926ac, iPhone
 
-- Đã thêm Vigor2926ac vào CFG Lab/capture với hồ sơ riêng. Chưa đưa vào danh sách sinh CLI vì phải đối chiếu manual và firmware của dòng 2926 độc lập trước.
+- Đã thêm Vigor2926 và Vigor2926ac vào danh mục chính, CFG Lab/capture với hồ sơ riêng. Sau đối chiếu User Guide V1.4, hỗ trợ CLI WAN/LAN/VLAN/VPN/QoS WAN1; Firewall, NAT, WAN2 QoS có checklist Web UI. Chưa test firmware thực tế hoặc tạo CFG offline.
 - Tài liệu Vigor2927 có liệt kê khả năng nhận backup của Vigor2926 firmware 3.9.1.4 trở lên, nhưng không bảo đảm chiều ngược lại hoặc tất cả tham số/model. Không chứng nhận Vigor2927ac chỉ bằng nghiệm thu Vigor2926ac.
 - Trên iPhone: kết nối Wi-Fi riêng của router thử, xem Cài đặt → Wi-Fi → (i) → Bộ định tuyến để biết địa chỉ LAN; mở địa chỉ đó trong Safari, tự login. Chụp Model/Firmware Version (ẩn MAC, serial, IP WAN). Không cần bật API/SSH/Telnet, không cập nhật firmware hay reset.
 - Chọn System Maintenance → Configuration Backup, Backup bốn lần theo các case phía trên; dùng Tệp/Downloads đổi tên mỗi bản ngay sau tải. Không dùng dữ liệu sản xuất, không gửi raw nếu có thông tin nhạy cảm. Mở CFG Lab với `?model=2926ac`, chọn 4 file, backup mode và firmware chính xác, tải JSON thống kê. Nếu iPhone chuyển sang router lab không Internet, tải trang CFG Lab trước hoặc kết nối lại Internet sau khi giữ 4 file trong Tệp.

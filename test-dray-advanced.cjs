@@ -13,12 +13,28 @@ for(const m of models){
  assert.equal(g({}),'')
  assert.match(code,new RegExp('vlan group 1 set p'+p.ports[1]))
  assert.match(code,/vlan vid 1 20\nvlan tagged 1 on/)
- assert.match(code,/ipf rule 2 1 -D 2 -I "e LAN2" -O "e LAN1" -F "1 1"/)
- assert.match(code,/srv nat portmap add 1 svc1 tcp 8443 0 1 192\.168\.1\.10 443 wan2 1/)
+ if(p.legacy2926){
+  assert.doesNotMatch(code,/ipf rule|srv nat portmap add/)
+  const checks=A.compile(m,v).checks.join('\n')
+  assert.match(checks,/Firewall Web UI/)
+  assert.match(checks,/NAT Web UI/)
+  assert.match(checks,/Source IP Object 1/)
+ }else{
+  assert.match(code,/ipf rule 2 1 -D 2 -I "e LAN2" -O "e LAN1" -F "1 1"/)
+  assert.match(code,/srv nat portmap add 1 svc1 tcp 8443 0 1 192\.168\.1\.10 443 wan2 1/)
+ }
  assert.match(code,/vpn setup 1 branch1 ipsec_out 198\.51\.100\.2 SampleTestKey-NotReal-2026 192\.168\.100\.0 255\.255\.255\.0\nvpn option 1 ena=off\nvpn l2lset 1 pfs on/)
- assert.match(code,/qos setup -W 2 -m 3 -i 90000 -o 45000 -r 1:40 -r 2:30 -r 3:20/)
+ if(p.legacy2926){
+  assert.doesNotMatch(code,/qos setup/)
+  assert.match(A.compile(m,v).checks.join('\n'),/QoS WAN2.*Web UI/)
+  const wan1=g({...v,qos0_wan:'1'})
+  assert.match(wan1,/qos setup -m 3 -i 90000 -o 45000 -r 1:40 -r 2:30 -r 3:20/)
+  assert.doesNotMatch(wan1,/qos setup -W/)
+  assert.throws(()=>g({...v,nat0_alias:'9'}))
+  assert.throws(()=>g({...v,nat0_sourceType:'1'}))
+ }else assert.match(code,/qos setup -W 2 -m 3 -i 90000 -o 45000 -r 1:40 -r 2:30 -r 3:20/)
  assert.match(code,/qos class -c 2 -a -m 1 -l 192\.168\.1\.10 -s 7/)
- assert.equal(A.compile(m,v).checks.length,6)
+ assert.equal(A.compile(m,v).checks.length,p.legacy2926?7:6)
  assert.ok(!A.maskCLI(code).includes(v.vpn0_key))
  assert.match(A.maskCLI(code),/ipsec_out 198\.51\.100\.2 ••••••/)
  assert.ok(!A.compile(m,v).checks.join('').includes(v.vpn0_key))
@@ -36,4 +52,4 @@ for(const m of models){
 }
 assert.throws(()=>plan.compile('2865',{...data,qos0_wan:'1'}),/DSL/)
 for(const [name,size,want] of [['backup.cfg',32,true],['BACKUP.CFG',16,true],['backup.txt',32,false],['fake.cfg',0,false],['../bad.cfg',20,false],['large.cfg',33554433,false]])assert.equal(A.safeFilename(name,size),want)
-console.log('6 model advanced CLI + invalid inputs, masking, CFG filename tests passed')
+console.log('8 model advanced CLI + invalid inputs, masking, CFG filename tests passed')
