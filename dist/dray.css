@@ -37,3 +37,15 @@ body:has(#draytek:target){display:flex;flex-direction:column}
 #dv-next{text-align:right;margin-top:14px}
 #dv-config label{margin-block:8px}
 @media(max-width:540px){#dv-nav{display:grid;grid-template-columns:1fr 1fr}#dv-nav button{padding:11px 3px}.dv-pair label{min-width:0}}
+.dv-rule{border:1px solid var(--border);border-radius:12px;padding:14px;margin:14px 0;background:var(--input)}
+.dv-rule h3,.dv-panel h3{font-size:15px;margin:4px 0 10px}
+.dv-trio{grid-template-columns:repeat(3,minmax(0,1fr))}
+.dv-notice{padding:14px;background:var(--soft);border:1px solid var(--border);border-radius:12px}
+.dv-notice p{margin-bottom:0!important}
+.dv-steps{padding-left:23px;font-size:14px;line-height:1.6;margin:18px 0}
+.dv-steps li+li{margin-top:10px}
+#dv-config .dv-check{display:flex;gap:8px;align-items:flex-start;font-weight:500}
+#dv-config .dv-check input{flex:none;margin-top:3px}
+#dv-before-info,#dv-after-info,#dv-cfg-status{overflow-wrap:anywhere}
+#dv-checks{padding:12px;border-left:3px solid var(--accent);background:var(--input);border-radius:6px;font-size:14px!important}
+#dv-config input[type=file]{height:auto;max-width:100%}

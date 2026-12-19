@@ -107,3 +107,28 @@ Chọn model và khai báo riêng các WAN cần thay đổi. Có DHCP, PPPoE, I
 - [Vigor2865 User Guide](https://draytek.com/download_de/Firmwares-Router/Vigor2865-Serie/DrayTek_UG_Vigor2865_V1.6.pdf)
 - [Vigor3910 User Guide](https://draytek.pl/wp-content/uploads/2020/07/userguide_vigor3910_v1.61_en.pdf)
 - [Vigor2915 User Guide](https://manualzz.com/doc/68329725/draytek-vigor2915-owner-manual)
+
+### DrayTek · Firewall, NAT, VPN, VLAN, QoS (19/12/2026)
+
+Mỗi model trong sáu model có hồ sơ giới hạn CLI riêng. Có 3 mục VLAN, Firewall, NAT và QoS, cùng 2 profile VPN trên mỗi biểu mẫu (có thể lập thêm lô riêng). Mặc định mọi mục giữ nguyên. Không tự kết nối thiết bị hoặc gửi cấu hình lên máy chủ; mục Tối ưu mạng cũ vẫn độc lập.
+
+| Module | CLI được tạo | Kiểm tra hoặc hoàn thành bằng Web UI |
+| --- | --- | --- |
+| VLAN | `vlan vid`, `vlan tagged`, tùy chọn `vlan group ... set pX` | Khai báo LAN/subnet/DHCP, liên kết VLAN–LAN, xác minh membership và giữ cổng quản trị untagged. Không tự bật VLAN hoặc restart. |
+| Firewall | `ipf rule` hướng LAN/WAN, interface, block/pass và Syslog | Chỉ dùng rule trống; Data Filter Set phải nằm trong chuỗi xử lý hoạt động. Không thay default policy, không mở WAN inbound. Đối chiếu IP/service/schedule mặc định. |
+| NAT | `srv nat portmap add` TCP/UDP và IP Object/Group nguồn | Chọn index chưa dùng, WAN Alias, IP Object/Group đã lập. Không mở nguồn Any, không mở quản trị router. |
+| VPN | `vpn setup ... ipsec_out`, `vpn option ... ena=off`, `vpn l2lset ... pfs on` | Chỉ chạy trên router dự phòng cô lập khỏi WAN. Profile được đặt tắt sau tạo; xác nhận IKEv2, local subnet, cipher mạnh và cấu hình hai đầu trước khi tự bật. Không tự bật PPTP, không tự kết nối. |
+| QoS | `qos setup` cho WAN Ethernet; tùy chọn `qos class` để thêm rule theo IP/dịch vụ | Dải CLI bảo thủ 1–100.000 kbps theo manual (không phải giới hạn phần cứng). WAN1 DSL trên Vigor2865 hoặc tốc độ >100 Mbps chỉnh bằng Web UI. Class Rules áp dụng chung, tránh tạo trùng. |
+
+Danh mục CLI có checklist riêng và xác nhận trước khi tải/sao chép. PPPoE và PSK được che ở preview, không ghi vào bộ nhớ chuyển model. Khi tải CLI, bí mật ở dạng rõ; chỉ giữ trên máy riêng. Không chia sẻ file chứa mật khẩu/PSK hoặc backup thật trong GitHub. Giới hạn một số LAN, WAN, trunk port bảo thủ theo phần CLI rõ ràng trong manual; không bao phủ toàn bộ firmware/biến thể. Đối chiếu lệnh help trên đúng firmware; không import hàng loạt.
+
+#### Quy trình CFG gốc
+
+DrayOS có định dạng backup riêng (có thể mã hóa); tài liệu công khai không đủ để sinh CFG nhị phân tương thích từ dữ liệu biểu mẫu. RouterKit không đổi đuôi TXT thành CFG và không xác thực cấu trúc nội bộ tệp. Thực hiện trên router thử vật lý cùng model/firmware:
+
+1. Backup nguyên gốc qua System Maintenance → Configuration Backup.
+2. Áp dụng CLI và hoàn thành checklist trong Web UI, kiểm tra mạng, tạo CFG mới từ router.
+3. Chọn trước/sau ở Backup / Restore .cfg trong RouterKit, nhập firmware chính xác và xác nhận nguồn tệp. Tệp đọc tại trình duyệt, kiểm tra tên/kích thước và SHA-256 để tránh chọn nhầm hai bản giống nhau; hash không chứng minh định dạng hợp lệ hoặc khả năng restore.
+4. Tải lại file sau cấu hình **nguyên byte**, giữ tên gốc. Thử Restore trên thiết bị dự phòng tương thích, giữ bản rollback và truy cập tại chỗ. Mật khẩu backup, certificate, khóa và dữ liệu khác cần quản lý riêng theo firmware.
+
+Tài liệu: [DrayTek Resource Center](https://www.draytek.com/support/resources/), [Vigor2915 User Guide 1.2](https://draytek.pl/wp-content/uploads/2020/03/userguide_seriavigor2915_v1.2_en.pdf), các User Guide phía trên (CLI: ipf rule, srv nat portmap, vlan group/vid/tagged, vpn setup/option/l2lset, qos setup/class). Kiểm thử: `node test-dray-advanced.cjs`; tùy chọn `npm install --no-save jsdom@26` rồi `node test-dray-dom.cjs`. DOM test dùng file giả lập để kiểm tra byte, không phải CFG thiết bị. Chưa test trên firmware hay router vật lý.

@@ -38,7 +38,8 @@ function plan(m,mode,lines,groups){
  text.push('Kiểm tra trùng mạng WAN, VPN và LAN cũ. Giữ cổng quản trị riêng. Gắn thẻ VLAN trên trunk tới switch/AP, để cổng thiết bị đầu cuối ở chế độ untagged đúng VLAN.','','3. Firewall và QoS','Tắt định tuyến liên LAN không cần thiết. Chặn khách truy cập mạng nội bộ và trang quản trị. Chỉ cho camera tới đầu ghi và dịch vụ cần thiết. Ưu tiên POS, thoại và giới hạn tải khách khi nghẽn.','Mốc thử giới hạn tổng tải lên từng đường ở 90% tốc độ đo được, sau đó đo lại độ trễ khi tải nặng.',...lines.map(([k,d,u])=>k+' · '+(u*.9).toFixed(1)+' Mbps'),'','Sao lưu trước khi chỉnh. Kiểm tra DHCP, cách ly VLAN và truy cập quản trị tại chỗ trước khi đưa vào dùng.')
  return {text:text.join('\n'),shares}
 }
-if(typeof module!=='undefined'){module.exports=Object.assign(plan,{compile});return}
+const A=typeof module!=='undefined'?require('./dray-advanced.js'):globalThis.DrayAdvanced
+if(typeof module!=='undefined'){module.exports=Object.assign(plan,{compile,advanced:A});return}
 const root=document.getElementById('draytek'),el=id=>root.querySelector('#dv-'+id)
 const num=(id,label,v)=>'<label>'+label+'<input type="number" inputmode="numeric" id="dv-'+id+'" value="'+v+'"></label>'
 const groups=['Quản trị','POS','Khách','Camera']
@@ -72,8 +73,8 @@ function choose(k){
  el('link').href='https://www.draytek.com/products/vigor'+m+'/'
  rows()
 }
-root.addEventListener('input',e=>{e.stopPropagation();if(e.target.tagName==='INPUT')update()})
-root.addEventListener('change',e=>{e.stopPropagation();if(e.target===el('mode'))rows();else{if(e.target===el('count'))count=+e.target.value;if(e.target===el('first'))first=+e.target.value;update()}})
+root.addEventListener('input',e=>{e.stopPropagation();if(el('opt').contains(e.target)&&e.target.tagName==='INPUT')update()})
+root.addEventListener('change',e=>{e.stopPropagation();if(!el('opt').contains(e.target))return;if(e.target===el('mode'))rows();else{if(e.target===el('count'))count=+e.target.value;if(e.target===el('first'))first=+e.target.value;update()}})
 root.addEventListener('click',e=>{
  e.stopPropagation()
  const k=e.target.closest('[data-model]')?.dataset.model
@@ -124,6 +125,7 @@ function compile(model,c){
  if(selected.length<2)fail('Chọn cả hai WAN để cân bằng tải.')
  cmds.push('wan lb '+(c.lb==='ip'?'IP':'session'),'wan lb wan1 on','wan lb wan2 on')
  }
+ cmds.push(...A.compile(model,c).commands)
  if(c.lan==='yes'){
  const n=network(c.router,c.bits)
  if(c.pool==='on'){
@@ -145,58 +147,122 @@ const memory={}
 const field=(key,label,value='',type='text')=>'<label>'+label+'<input autocomplete="off" autocapitalize="none" spellcheck="false" type="'+type+'" name="'+key+'" value="'+value+'"></label>'
 const selectD=(key,label,options)=>'<label>'+label+'<select name="'+key+'">'+Object.entries(options).map(([k,v])=>'<option value="'+k+'">'+v+'</option>').join('')+'</select></label>'
 const pair=(a,b)=>'<div class="dv-pair">'+a+b+'</div>'
+const cfgState={before:null,after:null,revision:0}
+const names=['Thiết bị & WAN','LAN & DHCP','VLAN','Firewall','NAT','VPN','QoS','Xuất lệnh CLI','Backup / Restore .cfg','Tối ưu mạng']
+const optRange=(min,max,prefix='')=>Object.fromEntries(Array.from({length:max-min+1},(_,i)=>[String(min+i),prefix+(min+i)]))
+const ranged=(k,l,min,max,value)=>field(k,l,String(value),'number')
+function advancedPanels(){
+ const p=A.profiles[m]
+ const block=(kind,title,intro,make)=>'<div class="dv-panel"><h2>'+title+' · Vigor'+m+'</h2><p>'+intro+'</p>'+Array.from({length:A.counts[kind]},(_,i)=>{
+  const k=kind+i+'_',f=(n,l,v='',t='text')=>field(k+n,l,v,t),n=(key,label,v)=>f(key,label,v,'number'),s=(n,l,o)=>selectD(k+n,l,o)
+  return '<section class="dv-rule"><h3>'+title+' '+(i+1)+'</h3>'+s('mode','Thao tác',{'':'Giữ nguyên',set:'Cấu hình'})+'<div data-advanced="'+k+'">'+make({i,f,n,s})+'</div></section>'
+ }).join('')+'</div>'
+ return block('vlan','VLAN','Tạo tag 802.1Q cho nhóm VLAN đã được chuẩn bị. Nhóm 0 quản trị được giữ nguyên; tạo subnet/DHCP và gán cổng trong Web UI trước khi áp dụng. Cổng LAN cố định đã đối chiếu: '+p.ports.map(x=>'P'+x).join(', ')+'.',({i,f,n,s})=>pair(s('slot','Nhóm VLAN (1–7)',optRange(1,7,'VLAN ')),n('vid','VLAN ID',20+i*10))+s('lan','LAN cần gán',optRange(2,p.lan,'LAN '))+pair(f('gateway','Gateway','192.168.'+(20+i*10)+'.1'),n('bits','CIDR',24))+s('trunk','Cổng trunk (tùy chọn)',{'':'Giữ membership',...Object.fromEntries(p.ports.slice(1).map(x=>[x,'P'+x]))})+'<p>Đối chiếu nhóm VLAN và VID chưa dùng, giữ cổng quản trị riêng. Không tự đổi DHCP hay bật VLAN toàn cục.</p>')+
+ block('fw','Firewall','Data Filter IPv4 theo interface, không thay default policy. Chỉ chọn slot trống và Data Filter Set đang được gọi. Luôn sao lưu trước.',({i,f,n,s})=>pair(n('set','Data Filter Set (2–'+p.sets+')',2),n('rule','Rule (1–'+p.rules+')',i+1))+s('dir','Luồng',{'2':'LAN → LAN','0':'LAN → WAN','1':'WAN → LAN (chỉ chặn)'})+pair(n('from','Số interface nguồn',2),n('to','Số interface đích',1))+pair(s('action','Hành động',{'1':'Chặn ngay','0':'Cho qua ngay'}),s('log','Syslog',{'1':'Ghi log','0':'Không'}))+'<p>Chỉ sửa hành động/interface; rule phải chưa có IP object, service, lịch hoặc filter khác.</p>')+
+ block('nat','NAT','Port Redirection TCP/UDP. Giới hạn theo IP Object/Group đã tạo trên router; không bật Any hoặc DMZ.',({i,f,n,s})=>pair(n('slot','Index (1–'+p.nat+')',i+1),f('name','Tên dịch vụ','svc'+(i+1)))+pair(s('proto','Giao thức',{tcp:'TCP',udp:'UDP'}),s('wan','WAN',optRange(1,p.natWan,'WAN ')))+pair(n('pub','Port công khai',8443+i),n('pri','Port nội bộ',443))+f('host','IP máy đích','192.168.1.10')+pair(s('sourceType','Giới hạn nguồn',{'0':'IP Object','1':'IP Group'}),n('source','Index nguồn đã có',1))+n('alias','WAN Alias index (1–32)',1)+'<p>Không chuyển tiếp cổng quản trị router; nên dùng VPN cho quản trị từ xa.</p>')+
+ block('vpn','VPN','IPsec site-to-site Dial-Out. Tạo profile và giữ tắt; cấu hình IKEv2, cipher và subnet local trên Web UI trước khi bật.',({i,f,n,s})=>pair(n('slot','Profile (1–'+p.vpn+')',i+1),f('name','Tên profile','branch'+(i+1)))+f('peer','IPv4 đầu xa')+pair(f('local','Mạng local','192.168.1.0'),n('localBits','CIDR local',24))+pair(f('remote','Mạng đầu xa','192.168.'+(100+i)+'.0'),n('bits','CIDR remote',24))+f('key','PSK ngẫu nhiên (20–49 ký tự)','','password')+'<p>PSK không lưu vào bộ nhớ biểu mẫu. Dùng thiết bị thử cô lập khỏi WAN. Không sinh PPTP, không tự bật tunnel.</p>')+
+ block('qos','QoS','Băng thông theo WAN Ethernet; giới hạn CLI theo manual 1–100.000 kbps. Dùng Web UI nếu tốc độ lớn hơn hoặc dùng DSL. Đặt Class Rules trực tiếp trên router.',({i,f,n,s})=>s('wan','WAN',optRange(m==='2865'?2:1,p.wan,'WAN '))+s('direction','Chiều QoS',{'3':'Hai chiều','1':'Tải xuống','2':'Tải lên'})+pair(n('down','Download (kbps)',90000),n('up','Upload (kbps)',45000))+'<div class="dv-pair dv-trio">'+n('r1','Class 1 (%)',40)+n('r2','Class 2 (%)',30)+n('r3','Class 3 (%)',20)+'</div><p>Phần còn lại thuộc Others. Chọn mức theo băng thông đo thực tế.</p>'+f('classHost','IP máy ưu tiên (trống = không thêm rule)')+pair(s('class','QoS class',optRange(1,3,'Class ')),s('service','Dịch vụ',{'1':'Any','2':'DNS','7':'HTTPS','22':'SIP','27':'SSH'}))+'<p>Rule phân loại áp dụng chung; mỗi mục QoS có thể thêm một rule nếu cần.</p>')
+}
+function cfgPanel(){
+ return '<div class="dv-panel" id="dv-cfg"><h2>Backup / Restore CFG · Vigor'+m+'</h2><div class="dv-notice"><strong>File CFG gốc từ DrayTek</strong><p>RouterKit không tự tạo định dạng nhị phân riêng của DrayOS. Tệp CLI hoặc TXT không dùng được với Restore. Chỉ xuất lại nguyên vẹn CFG đã được router tạo; checksum không xác nhận khả năng restore.</p></div><ol class="dv-steps"><li>Trên router thử cùng model và firmware, mở System Maintenance → Configuration Backup, sao lưu trước khi thay đổi.</li><li>Áp dụng CLI từng lệnh tại chỗ; hoàn thành các mục kiểm tra Web UI. Nghiệm thu kết nối rồi sao lưu lần nữa.</li><li>Chọn hai bản CFG từ thiết bị thử. Sau khi xác nhận đúng model và firmware, tải lại bản sau cấu hình để dùng Restore trên thiết bị đích tương thích. Chuẩn bị truy cập quản trị tại chỗ.</li></ol><label>Firmware chính xác của router thử<input id="dv-fw-version" placeholder="Ví dụ: 4.x.x (build)" maxlength="60" autocomplete="off"></label><label>CFG trước thay đổi<input id="dv-before" type="file" accept=".cfg"></label><p id="dv-before-info">Chưa chọn tệp.</p><label>CFG sau cấu hình<input id="dv-after" type="file" accept=".cfg"></label><p id="dv-after-info">Chưa chọn tệp.</p><label class="dv-check"><input id="dv-attest" type="checkbox"> Tôi xác nhận hai CFG do Vigor'+m+' tạo, cùng firmware với thiết bị đích, và đã kiểm tra cấu hình trên router thử.</label><p id="dv-cfg-status" role="status">Không tải tệp lên mạng. Tệp có thể chứa thông tin nhạy cảm; ưu tiên backup mã hóa nếu firmware hỗ trợ.</p><button type="button" class="btn primary" id="dv-native-save" disabled>Tải CFG sau cấu hình (nguyên gốc)</button><p>Chứng chỉ, khóa hoặc dữ liệu riêng có thể cần sao lưu riêng. Không tự Restore hoặc reboot router.</p></div>'
+}
 function draw(){
  const family=m.startsWith('2927')
- nav.innerHTML=['Thiết bị & WAN','LAN & DHCP','Xuất lệnh CLI','Tối ưu mạng'].map((v,i)=>'<button data-page="'+i+'">'+v+'</button>').join('')
+ cfgState.before=cfgState.after=null;cfgState.revision++
+ nav.innerHTML=names.map((v,i)=>'<button data-page="'+i+'">'+v+'</button>').join('')
  box.innerHTML='<form autocomplete="off"><div class="dv-panel"><h2>Vigor'+m+'</h2><p>'+models[m][0]+'</p><a target="_blank" rel="noopener" href="https://www.draytek.com/products/vigor'+(family?'2927':m)+'/">Thông số dòng máy ↗</a><p>Chỉ sửa các WAN được chọn. Kiểm tra số WAN và bật cổng tương ứng trên router trước khi chạy lệnh.</p>'+
  models[m][1].map((v,i)=>'<hr>'+selectD('type'+i,m==='2865'?'WAN '+(i+1)+' · '+v:m==='3910'?'WAN '+(i+1):v,{'':'Giữ nguyên',dhcp:'IP động (DHCP)',ppp:'PPPoE',static:'IP tĩnh'})+
  '<div data-case="ppp">'+pair(field('user'+i,'Tài khoản'),field('pass'+i,'Mật khẩu','','password'))+'<p>CLI hỗ trợ 1–49 ký tự chữ, số và _ @ . + ! % = - (không bắt đầu bằng dấu trừ).</p></div><div data-case="static">'+pair(field('ip'+i,'IPv4 WAN'),field('prefix'+i,'Tiền tố CIDR','24'))+field('gw'+i,'Gateway')+'</div>'+(family?'<div data-case="tag">'+field('tag'+i,'VLAN nhà mạng · trống để giữ nguyên')+'</div>':'')).join('')+
  (family?'<hr>'+selectD('lb','Cân bằng tải',{'':'Giữ nguyên',ip:'Theo IP',session:'Theo phiên'}):'')+
  (m==='2865'?'<p>Thiết lập DSL và thông số đường dây trong Web UI trước.</p>':'')+
  '</div><div class="dv-panel"><h2>Mạng nội bộ LAN1</h2>'+selectD('lan','Địa chỉ LAN',{'':'Giữ nguyên',yes:'Cấu hình LAN1'})+'<div id="dv-local">'+pair(field('router','IP router','192.168.1.1'),field('bits','Tiền tố CIDR','24'))+selectD('pool','Máy chủ DHCP',{on:'Bật',off:'Tắt'})+'<div id="dv-pool">'+pair(field('start','IP bắt đầu','192.168.1.20'),field('end','IP kết thúc','192.168.1.200'))+'</div>'+pair(field('dns','DNS chính'),field('alt','DNS phụ'))+'<p>Để trống cả hai DNS để giữ nguyên. Đổi IP LAN có thể ngắt phiên quản trị.</p></div></div>'+
- '<div class="dv-panel"><h2>Lệnh CLI · Vigor'+m+'</h2><p>Chỉ áp dụng cho DrayOS có cú pháp tương ứng. Sao lưu CFG, kiểm tra trợ giúp CLI và chạy từng dòng tại chỗ. Thay đổi LAN có thể ngắt kết nối. Một số lệnh DHCP cần khởi động lại thủ công.</p><p id="dv-warn" role="status"></p><pre id="dv-code"></pre><label><input type="checkbox" id="dv-show"> Hiện mật khẩu PPPoE</label><p>Tệp và clipboard chứa mật khẩu rõ. Không dùng với Restore CFG.</p><button type="button" class="btn" id="dv-copy">Sao chép</button> <button type="button" class="btn primary" id="dv-export">Tải lệnh CLI</button></div></form><div id="dv-next"><button class="btn primary" type="button">Tiếp theo</button></div>'
+ advancedPanels()+
+ '<div class="dv-panel"><h2>Lệnh CLI · Vigor'+m+'</h2><p>Chỉ áp dụng trên DrayOS có cú pháp tương ứng. Thử trên thiết bị dự phòng cô lập, sao lưu CFG trước, đối chiếu help và chạy từng dòng. Không paste toàn bộ vào router đang phục vụ. Thay đổi LAN có thể ngắt phiên.</p><p id="dv-warn" role="status"></p><pre id="dv-code"></pre><label class="dv-check"><input type="checkbox" id="dv-show"> Hiện mật khẩu PPPoE / VPN PSK</label><p>Tệp và clipboard có thể chứa bí mật dạng rõ. Không dùng với Restore CFG.</p><div id="dv-checklist" hidden><h3>Việc phải kiểm tra / hoàn thành trong Web UI</h3><output id="dv-checks"></output><button type="button" class="btn" id="dv-check-save">Tải checklist .txt</button><label class="dv-check"><input id="dv-cli-ack" type="checkbox"> Đã đọc checklist, có sao lưu và sẽ thử trên router dự phòng.</label></div><button type="button" class="btn" id="dv-copy">Sao chép</button> <button type="button" class="btn primary" id="dv-export">Tải lệnh CLI</button></div></form>'+cfgPanel()+'<div id="dv-next"><button class="btn primary" type="button">Tiếp theo</button></div>'
  const form=box.querySelector('form')
  form.onsubmit=e=>e.preventDefault()
+ for(let i=0;i<3;i++){
+  form.elements.namedItem('vlan'+i+'_slot').value=String(i+1)
+  form.elements.namedItem('vlan'+i+'_trunk').value=''
+  form.elements.namedItem('vlan'+i+'_lan').value=String(i+2)
+  form.elements.namedItem('fw'+i+'_dir').value='2'
+  form.elements.namedItem('fw'+i+'_action').value='1'
+  form.elements.namedItem('fw'+i+'_log').value='1'
+  form.elements.namedItem('qos'+i+'_direction').value='3'
+ }
  for(const [k,v] of Object.entries(memory[m]||{}))if(form.elements.namedItem(k))form.elements.namedItem(k).value=v
- if(page===2)page=0
  view()
 }
 function view(){
- opt.hidden=page!==3;box.hidden=page===3
+ opt.hidden=page!==9;box.hidden=page===9
  nav.querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',String(i===page)))
  box.querySelectorAll('.dv-panel').forEach((p,i)=>p.hidden=i!==page)
- el('next').hidden=page>=2
+ el('next').hidden=page>=7
  el('show').checked=false
  refreshD()
 }
 function refreshD(){
  const c=Object.fromEntries(new FormData(box.querySelector('form')))
- memory[m]=Object.fromEntries(Object.entries(c).filter(([k])=>!k.startsWith('pass')))
- box.querySelectorAll('[data-case]').forEach(d=>{
- const t=d.previousElementSibling
- const v=d.parentNode.querySelectorAll('select[name^=type]')[Math.floor([...box.querySelectorAll('[data-case]')].indexOf(d)/(m.startsWith('2927')?3:2))].value
+ memory[m]=Object.fromEntries(Object.entries(c).filter(([k])=>!k.startsWith('pass')&&!/^vpn\d+_key$/.test(k)))
+ box.querySelectorAll('[data-case]').forEach((d,i)=>{
+ const v=d.parentNode.querySelectorAll('select[name^=type]')[Math.floor(i/(m.startsWith('2927')?3:2))].value
  d.hidden=d.dataset.case==='tag'?!v:d.dataset.case!==v
  })
+ box.querySelectorAll('[data-advanced]').forEach(d=>d.hidden=!c[d.dataset.advanced+'mode'])
  el('local').hidden=!c.lan;el('pool').hidden=c.pool!=='on'
- let code='',msg=''
- try{code=compile(m,c);if(!code)msg='Chọn WAN hoặc bật cấu hình LAN1 để tạo lệnh.'}catch(e){msg=e.message}
+ let code='',msg='',checks=[]
+ try{code=compile(m,c);checks=A.compile(m,c).checks;if(!code)msg='Chọn cấu hình từ các danh mục để tạo lệnh.'}catch(e){msg=e.message}
  el('warn').textContent=msg
- el('copy').disabled=el('export').disabled=!code
- el('code').textContent=el('show').checked?code:code.replace(/ -p \S+/g,' -p ••••••')
+ el('checklist').hidden=!checks.length
+ el('checks').textContent=checks.map((x,i)=>(i+1)+'. '+x).join('\n\n')
+ el('copy').disabled=el('export').disabled=!code||(checks.length>0&&!el('cli-ack').checked)
+ el('code').textContent=el('show').checked?code:A.maskCLI(code)
  return code
 }
+function download(blob,name){
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)
+}
+function cfgUpdate(){
+ const b=cfgState.before,a=cfgState.after
+ const compatible=b&&a&&b.hash!==a.hash&&el('fw-version').value.trim()&&el('attest').checked
+ el('native-save').disabled=!compatible
+ el('cfg-status').textContent=b&&a&&b.hash===a.hash?'Hai tệp giống nhau theo SHA-256. Chưa có bằng chứng thay đổi; kiểm tra lại bản sau.':compatible?'Sẵn sàng tải lại CFG nguyên gốc. Kiểm tra tương thích và mật khẩu backup trước Restore.':'Cần hai CFG khác nhau, firmware chính xác và xác nhận. Tệp chỉ được đọc tại thiết bị này.'
+}
+async function readCFG(which,input){
+ const revision=cfgState.revision, file=input.files[0]
+ const info=el(which+'-info');cfgState[which]=null;el('attest').checked=false;cfgUpdate()
+ if(!file){info.textContent='Chưa chọn tệp.';return}
+ if(!A.safeFilename(file.name,file.size)){info.textContent='Chọn CFG không rỗng, tối đa 32 MiB, tên hợp lệ.';return}
+ info.textContent='Đang tính SHA-256 trên thiết bị…'
+ try{
+  const bytes=await file.arrayBuffer(),hash=[...new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))].map(b=>b.toString(16).padStart(2,'0')).join('')
+  if(revision!==cfgState.revision||input.files[0]!==file)return
+  cfgState[which]={file,hash}
+  info.textContent=file.name+' · '+file.size.toLocaleString('vi-VN')+' byte · SHA-256: '+hash
+  cfgUpdate()
+ }catch(e){if(revision===cfgState.revision&&input.files[0]===file)info.textContent='Không đọc/hash được tệp. Dùng HTTPS hoặc trình duyệt tương thích.'}
+}
 nav.onclick=e=>{if(e.target.dataset.page){page=+e.target.dataset.page;view()}}
-box.oninput=box.onchange=refreshD
+box.oninput=e=>{
+ if(e.target.closest('#dv-cfg')){if(e.target===el('fw-version'))el('attest').checked=false;cfgUpdate();return}
+ if(e.target.name)el('cli-ack').checked=false
+ refreshD()
+}
+box.onchange=e=>{
+ if(e.target===el('before')||e.target===el('after')){readCFG(e.target===el('before')?'before':'after',e.target);return}
+ if(e.target.closest('#dv-cfg')){cfgUpdate();return}
+ if(e.target.name)el('cli-ack').checked=false
+ refreshD()
+}
 box.onclick=async e=>{
  if(e.target.closest('#dv-next')){page++;view();nav.scrollIntoView();return}
+ if(e.target===el('native-save')){cfgUpdate();if(!e.target.disabled)download(cfgState.after.file,cfgState.after.file.name);return}
+ if(e.target===el('check-save')){download(new Blob(['\ufeffVigor'+m+' · Checklist\n'+el('checks').textContent],{type:'text/plain;charset=utf-8'}),'Vigor'+m+'-kiem-tra.txt');return}
  if(!['dv-copy','dv-export'].includes(e.target.id))return
- const code=refreshD();if(!code)return
- if(code.includes(' -p ')&&!confirm('Bản xuất chứa mật khẩu PPPoE rõ. Tiếp tục?'))return
+ const code=refreshD();if(!code||e.target.disabled)return
+ if((code.includes(' -p ')||code.includes(' ipsec_out '))&&!confirm('Bản xuất chứa mật khẩu hoặc PSK rõ. Tiếp tục?'))return
  if(e.target===el('copy')){
  try{await navigator.clipboard.writeText(code);el('warn').textContent='Đã sao chép lệnh.'}catch{el('warn').textContent='Không thể chép. Dùng nút tải lệnh.'}
- }else{
- const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([code+'\n'],{type:'text/plain'}));a.download='Vigor'+m+'-CLI.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)
- }
+ }else download(new Blob([code+'\n'],{type:'text/plain'}),'Vigor'+m+'-CLI.txt')
 }
 choose(m)
 })()
