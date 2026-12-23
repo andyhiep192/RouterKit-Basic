@@ -76,3 +76,7 @@
 - Andy yêu cầu bỏ 2926ac, thêm 2928be và 2136ax. Chỉ cập nhật RouterKit-Basic public; chủ dự án hiepmuzik@gmail.com đối chiếu; giữ Vigor2926 và MikroTik không đổi. Danh mục, ảnh, advanced profiles, CFG Lab và capture đồng bộ 9 model; bỏ ảnh/profile active 2926ac, giữ lịch sử trong Git.
 - DrayOS 5: hồ sơ riêng và kiểm tra dữ liệu WAN/LAN/VLAN/Firewall/NAT/IPsec/QoS, tối ưu mạng; export TXT hướng dẫn Web UI; không sinh CLI cũ, không thu mật khẩu PPPoE/PSK. WAN combo 2928be chỉ P2 hoặc P3, chưa hỗ trợ WAN P5 vì User Guide V1.0 và product page khác mô tả; P5 giữ LAN. 2136ax P1 switch WAN2. Thông số và ảnh chính hãng ghi README/PHOTOS.
 - CFG native download giữ byte; CFG Lab theo model/build; chưa có CFG offline và chưa nghiệm thu router thực, không kết nối router hoặc thay đổi config thật. Cache 20261219-dray5models. Package ZIP cập nhật.
+
+## 23/12/2026 — hAP ax² và RouterOS 7.8.x
+
+Thêm hồ sơ 7.8, cập nhật WiFi, DHCP nhiều WAN, lịch và cảnh báo trước khi nhập thật. Thêm tra cứu dòng/cột cục bộ. Chạy node test-ros78.cjs cùng bốn bộ kiểm thử hiện có. Chưa kiểm chứng trên phần cứng hoặc với file gốc báo lỗi dòng 96.

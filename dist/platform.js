@@ -65,7 +65,7 @@ function makeQR(config){
  return '<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-label="QR chứa khóa riêng của thiết bị" viewBox="0 0 '+(n+8)+' '+(n+8)+'" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="white"/><path fill="black" d="'+path+'"/></svg>'
 }
 function labPackage(s){
- if(is6(s))throw Error('Gói CHR tự động hiện chỉ hỗ trợ RouterOS 7.20+, không có dry-run trên 6.49.x.')
+ if(is6(s)||is78(s))throw Error('Gói CHR tự động hiện chỉ hỗ trợ RouterOS 7.20+, không có dry-run trên 6.49.x và 7.8.')
  const st=structuredClone(s),notes=[],ports=names(st.model)
  if(st.wifi||st.caps||st.bth||st.wans.some(w=>w.type==='lte'))throw Error('CHR không mô phỏng radio Wi-Fi, CAPsMAN, Back to Home hoặc modem LTE. Tắt các mục này trong bản sao dự án rồi thử lại.')
  if(st.admin){st.admin='LabOnly!'+randomId();notes.push('Đổi mật khẩu quản trị thành chuỗi thử nghiệm.')}

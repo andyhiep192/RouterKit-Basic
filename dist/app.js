@@ -113,7 +113,7 @@ function ops(){return form('pulse','Dịch vụ hệ thống',toggle('ddns','Mik
  (is6(s)?'':form('pulse','Cảnh báo Telegram',field('botToken','Bot token','Bỏ trống để tắt','pass'),field('chat','Chat ID'),full(desc('Router gửi thông báo khi trạng thái Netwatch thay đổi. Cần CA tin cậy, DNS, đồng hồ đúng và quyền chạy Fetch. Trang web không gọi bot.'))))+
  section('globe','Netwatch',desc('Ghi vào log khi máy đích mất kết nối hoặc hoạt động trở lại.')+grid(rows('watch','Máy đích',p=>[field(p+'name','Tên máy','Ví dụ ISP1'),field(p+'host','Địa chỉ IP'),field(p+'interval','Chu kỳ (giây)','','num')])),addBtn('watch','Thêm máy'))}
 function projects(){return section('folder','Dự án RouterKit',desc('Dự án JSON lưu thông số trên máy của bạn và loại bỏ mật khẩu, khóa chia sẻ. Nhập lại các thông tin này sau khi mở dự án.')+'<div class="end">'+btn('open','Mở dự án','folder')+btn('save','Tải dự án JSON','save','btn primary')+'</div><input id="jsonfile" type="file" hidden accept=".json">')+
- section('code','Nhập từ RouterOS',desc('Đọc một phần bản export dạng văn bản, gồm model, LAN, VLAN, cổng, DHCP, IP cố định, DNS, WAN, chuyển tiếp cổng và Simple Queue cơ bản. Các mục khác sẽ dùng mặc định của model đang chọn. Không chạy lệnh trong file.')+'<textarea id="source" aria-label="Nội dung RSC" placeholder="Dán nội dung /export không kèm thông tin nhạy cảm"></textarea><input id="rscfile" type="file" hidden accept=".rsc,.txt"><div class="end">'+btn('pick','Chọn file .rsc','folder')+btn('parse','Đọc cấu hình','code','btn primary')+'</div>')+
+ section('code','Nhập từ RouterOS',desc('Đọc một phần bản export dạng văn bản, gồm model, LAN, VLAN, cổng, DHCP, IP cố định, DNS, WAN, chuyển tiếp cổng và Simple Queue cơ bản. Các mục khác sẽ dùng mặc định của model đang chọn. Không chạy lệnh trong file.')+'<textarea id="source" aria-label="Nội dung RSC" placeholder="Dán nội dung /export không kèm thông tin nhạy cảm"></textarea><input id="rscfile" type="file" hidden accept=".rsc,.txt"><div class="end">'+btn('pick','Chọn file .rsc','folder')+btn('parse','Đọc cấu hình','code','btn primary')+btn('locate','Tìm dòng lỗi','search')+'</div>')+
  section('router','Mẫu cấu hình hEX S',desc('RB760iGS · 2 WAN dự phòng · LAN 172.16.99.1/24'),btn('preset','Dùng mẫu','','link'))+
  (location.protocol==='file:'?'':section('download','Bản chạy ngoại tuyến · RouterKit 3.0',desc('Tải mã nguồn tĩnh, giải nén và mở dist/index.html bằng trình duyệt. Gói này không chứa thông số đã nhập.')+'<div class="end"><a class="btn" href="RouterKit-OS7.zip" download>'+I('download',18)+'Tải mã nguồn ZIP</a></div>'))}
 const pages=[device,wanPage,lanPage,dnsPage,security,wireless,vpn,nat,qos,ops,projects,reviewPage,diffPage,mapPage,fleetPage,qrPage,labPage]
@@ -137,7 +137,7 @@ function setDrawer(open){
  if(!open&&wasOpen)toggle.focus({preventScroll:true})
 }
 function render(){
- $('osBadge').textContent=is6(s)?'RouterOS v6':'RouterOS v7'
+ $('osBadge').textContent=is6(s)?'RouterOS v6':is78(s)?'RouterOS 7.8':'RouterOS v7'
  $('showcase').hidden=tab!==0
  $('showcase').innerHTML=tab===0?productBanner():''
  $('launchers').innerHTML=launchers.map((label,i)=>btn('go:'+buttonTab[i],label,entryPoints[i],(i===0?tab<11:tab===buttonTab[i])?'current':'')).join('')
@@ -177,6 +177,11 @@ function portDialog(p){
  editPort=p
  modal(p==='all'?'Chỉnh sửa cổng':p+' · '+speed(p),desc('LAN không gắn thẻ. Access dành cho một VLAN. Trunk chỉ nhận các VLAN gắn thẻ. Cổng bỏ qua không tham gia bridge.')+grid(...(p==='all'?names(s.model):[p]).map(portFields))+'<div class="end">'+btn('go:2','Quản lý VLAN')+btn('close','Xong','check','btn primary')+'</div>')
 }
+function importHelp(s,name){
+ if(is78(s))return '<div class="notice error" role="alert"><div><strong>RouterOS 7.8 không hỗ trợ dry-run.</strong> Import áp dụng ngay. Nếu lần trước có lỗi, kiểm tra cấu hình đã áp dụng và lịch rk-restore trước khi thử lại. Không nhập chồng lên cấu hình cũ.</div></div><label><input type="checkbox" id="importAck"> Tôi đã sao lưu và kiểm tra trên thiết bị dự phòng. Hiện lệnh áp dụng thật.</label><code id="importLive"></code>'
+ if(is6(s))return hint('RouterOS 6 không có dry-run. Kiểm tra IPv6 và thử trên thiết bị dự phòng đã sao lưu.')
+ return hint('Lệnh kiểm tra sau khi tải file lên router')+'<code>/import file-name="'+name+'" verbose=yes dry-run</code>'
+}
 function result(download){
  const {errors,warnings}=validate(s)
  if(errors.length){modal('Cần kiểm tra cấu hình',desc('Chọn một lỗi để đến mục cần sửa trước khi tạo mã.')+errors.map(v=>notice(v,true)).join(''));return}
@@ -188,10 +193,12 @@ function result(download){
  const choices=['Mở đầu','Hệ thống','Cổng LAN','Địa chỉ LAN và VLAN','Quản trị và tường lửa','VPN và quy tắc chuyển tiếp','DNS và DHCP','WAN và định tuyến','Định tuyến theo kết nối','NAT','Băng thông và Hotspot','Kích hoạt và vận hành']
  const titles=['RouterKit','System','LAN ports','LAN and VLAN addressing','Management and firewall','VPN','DNS and DHCP','WAN and routing','Return traffic and policy routing','NAT','Queues and Hotspot','Enable interfaces']
  const selector='<label class="field">Phần mã hiển thị<select id="chapter"><option value="">Toàn bộ cấu hình</option>'+chapters.map((part,i)=>'<option value="'+i+'">'+choices[titles.findIndex(x=>part.startsWith('# '+x))]+'</option>').join('')+'</select></label>'
- const name=esc(s.identity)+(is6(s)?'-ros6':'')+'.rsc'
- modal(download?'Xuất cấu hình '+rosVersions[s.ros]:'Mã '+rosVersions[s.ros],'<div class="row"><strong>'+name+'</strong><span class="hint" style="margin:0">'+lastCode.trim().split('\n').length+' dòng</span></div>'+caution+recoveryNote()+alerts+selector+'<div id="chapterHelp"></div>'+
+ const name=esc(s.identity)+(is6(s)?'-ros6':is78(s)?'-ros78':'')+'.rsc'
+ modal(download?'Xuất cấu hình '+rosVersions[s.ros]:'Mã '+rosVersions[s.ros],importHelp(s,name)+'<div class="row"><strong>'+name+'</strong><span class="hint" style="margin:0">'+lastCode.trim().split('\n').length+' dòng</span></div>'+caution+recoveryNote()+alerts+selector+'<div id="chapterHelp"></div>'+
  '<pre>'+lastCode.split('\n').map(l=>l.startsWith('#')?'<span>'+esc(l)+'</span>':esc(l)).join('\n')+'</pre>'+
- '<div class="end">'+btn('print','In')+btn('copy','Sao chép','copy')+btn('download','Tải file .rsc','download','btn primary')+'</div>'+(is6(s)?hint('RouterOS 6 không có dry-run. Chỉ kiểm tra file trên CHR 6.49.x hoặc thiết bị dự phòng đã sao lưu, không import vào router đang phục vụ.')+hint('Đảm bảo IPv6 đã được kiểm tra, giữ truy cập quản trị cục bộ.') :hint('Lệnh kiểm tra sau khi tải file lên router')+'<code>/import file-name='+name+' verbose=yes dry-run</code>'),true)
+ '<div class="end">'+btn('print','In')+btn('copy','Sao chép','copy')+btn('download','Tải file .rsc','download','btn primary')+'</div>',true)
+ const ack=$('importAck')
+ if(ack)ack.onchange=()=>{$('importLive').textContent=ack.checked?'/import file-name="'+s.identity+'-ros78.rsc" verbose=yes':''}
  $('chapter').onchange=e=>{
   const whole=e.target.value===''
   $('chapterHelp').innerHTML=whole?'':chapterAdvice(titles.findIndex(x=>chapters[Number(e.target.value)].startsWith('# '+x)))
@@ -208,12 +215,12 @@ function saveFile(name,text){
 }
 function help(){modal('Hướng dẫn sử dụng',`<ol>
  <li>Trên điện thoại, vuốt ngang thanh công cụ hoặc mở menu để tìm <b>Phân tích .rsc</b>, <b>So sánh</b>, <b>Sơ đồ mạng</b>, <b>Chi nhánh</b>, <b>WireGuard QR</b> và <b>Lab CHR</b>.</li>
- <li>Chọn phiên bản RouterOS 6.49.x hoặc 7.20+, model, cổng và loại WAN. Vào <b>Nhập / Lưu</b> để dùng mẫu hEX S hoặc mở dự án cũ.</li>
+ <li>Chọn phiên bản RouterOS 6.49.x, 7.8.x hoặc 7.20+, model, cổng và loại WAN. Vào <b>Nhập / Lưu</b> để dùng mẫu hEX S hoặc mở dự án cũ.</li>
  <li>Trong <b>WAN</b>, chọn dự phòng hoặc cân bằng tải và bật kiểm tra hai đích nếu dùng RouterOS 7 và cần. Với PCC, nhập tốc độ từng WAN. Xem <b>Sơ đồ mạng → Thử mất WAN</b> để kiểm tra phân bổ dự kiến.</li>
  <li>Giữ ít nhất một cổng LAN để quản trị. Kiểm tra tên cổng thực tế, gói Wi-Fi, phiên bản và device-mode (RouterOS 7) của thiết bị.</li>
  <li>Chọn <b>Xem mã</b> để kiểm tra toàn bộ script. Chọn từng lỗi để quay lại chỉnh sửa. Dùng <b>Xuất cấu hình</b> và tải file .rsc.</li>
  <li>Sao lưu router đang dùng và tải bản sao về máy riêng. Script tạo mới bridge, DHCP, NAT và firewall. Không nhập chồng lên cấu hình đang hoạt động.</li>
- <li>Thử trên thiết bị sạch tại chỗ, ngắt WAN và đặt mật khẩu admin mạnh. Tải file lên Files trong WinBox rồi đối chiếu từng dòng trước khi import. RouterOS 7 có dry-run; v6 chỉ thử trên thiết bị dự phòng hoặc CHR 6.49.x, không chạy thử trên router đang hoạt động.</li>
+ <li>Thử trên thiết bị sạch tại chỗ, ngắt WAN và đặt mật khẩu admin mạnh. Tải file lên Files trong WinBox rồi đối chiếu từng dòng trước khi import. Hồ sơ 7.20+ có dry-run. Với 6.49 và 7.8 chỉ thử trên thiết bị dự phòng cùng phiên bản, không chạy thử trên router đang hoạt động.</li>
  <li>Kiểm tra đăng nhập, DHCP, Internet, cách ly VLAN và thử ngắt từng WAN. Nếu bật hẹn giờ, chỉ hủy lịch trên router sau khi kiểm tra thành công. Web không có kết nối trực tiếp với router.</li>
  </ol>`+desc('Biểu mẫu chỉ tồn tại trong tab hiện tại trừ hồ sơ lưu riêng trong mục Chi nhánh. Tải JSON trước khi làm mới hoặc đóng trang. RouterKit là công cụ độc lập.')+'<div class="end">'+btn('close','Đã hiểu','','btn primary')+'</div>')}
 function more(key){
@@ -268,6 +275,7 @@ document.addEventListener('change',async e=>{
  if(p==='ros'){
   const nextRos=el.value;el.value=s.ros
   if(!Object.hasOwn(rosVersions,nextRos)||nextRos===s.ros)return
+  if(!is6(s)&&nextRos!=='6'){s.ros=nextRos;render();return}
   const nextModel=supportedModel(s.model,nextRos)?s.model:nextRos==='6'?'RB760iGS':'RB5009'
   const next=defaults(nextModel,nextRos)
   if(JSON.stringify(s)===JSON.stringify(defaults(s.model,s.ros))){s=next;render();return}
@@ -319,11 +327,24 @@ document.addEventListener('click',async e=>{
  case 'del':s[x].splice(Number(y),1);if(x==='wans'&&s.wans.length===1)s.mode='single';render();break
  case 'code':case 'export':result(a==='export');break
  case 'copy':try{await navigator.clipboard.writeText($('body').querySelector('pre').textContent);notify('Đã sao chép mã RouterOS.')}catch{const r=document.createRange();r.selectNodeContents($('body').querySelector('pre'));getSelection().removeAllRanges();getSelection().addRange(r);notify('Đã chọn mã. Dùng lệnh sao chép trên thiết bị.')}break
- case 'download':saveFile(s.identity+(is6(s)?'-ros6':'')+'.rsc',lastCode);break
+ case 'download':saveFile(s.identity+(is6(s)?'-ros6':is78(s)?'-ros78':'')+'.rsc',lastCode);break
  case 'print':window.print();break
  case 'save':saveFile('RouterKit-'+s.model+'.json',JSON.stringify({format:'routerkit-3',project:clean(s)},null,2));break
  case 'open':$('jsonfile').click();break
  case 'pick':$('rscfile').click();break
+ case 'locate':{
+  const src=$('source')
+  if(!src.value){notify('Dán nội dung .rsc vào ô trước khi tìm dòng lỗi.');break}
+  const pos=prompt('Nhập dòng và cột theo WinBox, ví dụ 96:32 hoặc line 96 column 32')
+  if(pos===null)break
+  const pair=pos.match(/^\s*(?:line\s+)?(\d+)(?:\s*:\s*|\s+column\s+)(\d+)\s*$/i)
+  const rows=src.value.split('\n'),n=Number(pair?.[1]),col=Number(pair?.[2])
+  if(!n||!col||n>rows.length||col>rows[n-1].length+1){notify('Dòng hoặc cột nằm ngoài nội dung đã dán.');break}
+  const offset=rows.slice(0,n-1).reduce((a,r)=>a+r.length+1,0)+col-1
+  src.focus();src.setSelectionRange(offset,offset+1)
+  notify('Dòng '+n+', cột '+col+' · Không chạy lệnh.')
+  break
+ }
  case 'parse':parse($('source').value);break
  case 'csv':modal('Nhập IP cố định',desc('Mỗi dòng gồm MAC,IP,tên. Không kèm tiêu đề.')+'<textarea id="csv" placeholder="00:11:22:33:44:55,192.168.88.5,Server"></textarea><div class="end">'+btn('append','Thêm vào danh sách','plus','btn primary')+'</div>');break
  case 'append':{
@@ -352,7 +373,7 @@ function showProtection(){
 function showChecks(){
  const {errors,warnings}=validate(s)
  const ps=names(s.model).filter(p=>active(s,p)==='lan')
- const lines=[...(is6(s)?['/system resource print','/system package print']:['/system device-mode print','/system scheduler print proplist=name,disabled,run-count,next-run where name="rk-restore"']),'/file print where name~"rk-before-"','/interface bridge port print','/ip address print','/ip dhcp-server print','/ip route print where dst-address=0.0.0.0/0','/ping 1.1.1.1 count=4','/ping example.com count=4']
+ const lines=[...(is6(s)?['/system resource print','/system package print']:[is78(s)?'/system resource print':'/system device-mode print','/system scheduler print proplist=name,disabled,run-count,next-run where name="rk-restore"']),'/file print where name~"rk-before-"','/interface bridge port print','/ip address print','/ip dhcp-server print','/ip route print where dst-address=0.0.0.0/0','/ping 1.1.1.1 count=4','/ping example.com count=4']
  modal('Kiểm tra & phục hồi',desc('Đây là hướng dẫn thao tác tại router. Trang web không theo dõi phiên import hay trạng thái thiết bị.')+
  (errors.length?errors.map(e=>notice(e,true)).join(''):'<div class="ok">'+I('check')+'Đã kiểm tra thông số trong biểu mẫu</div>')+
  warnings.map(v=>notice(v,false)).join('')+

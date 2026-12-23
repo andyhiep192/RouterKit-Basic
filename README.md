@@ -162,3 +162,7 @@ Vigor2926 không Wi-Fi; bản 2926ac đã được bỏ khỏi danh mục hiện
 - DrayOS 5: form WAN, LAN/DHCP, VLAN, IP firewall, port forwarding giới hạn nguồn, site-to-site IPsec, QoS, tối ưu mạng. Kiểm tra trùng subnet, gateway, VID, giới hạn cổng, NAT source; xuất checklist TXT, không yêu cầu mật khẩu/PSK trong công cụ, không phát CLI 3/4. Các giới hạn form (ví dụ 10 NAT, 7 thứ tự, 3 rule nhập) là phạm vi hỗ trợ giao diện chứ không phải toàn bộ khả năng thiết bị.
 - Backup/restore và CFG Lab riêng từng model: giữ file native nguyên byte; chưa sinh CFG offline hoặc chứng nhận khôi phục trên router thật.
 - [Vigor2928 series](https://www.draytek.com/products/vigor2928/), [Vigor2136 series](https://www.draytek.com/products/vigor2136/), User Guide V2928 V1.0 / V2136 V1.2.
+
+## hAP ax² chạy RouterOS 7.8.x
+
+Chọn 7.8.x trong Thiết bị & cổng và xuất lại file. Bản này dùng wifiwave2. Lệnh import thực thi ngay sau khi chạy trên router. Sao lưu trước và kiểm tra cấu hình còn lại nếu lần nhập trước đã dừng giữa chừng. Để tra lỗi, dán nội dung file gốc vào ô .rsc, chọn Tìm dòng lỗi và nhập 96:32. Không đăng file chứa mật khẩu lên GitHub.
