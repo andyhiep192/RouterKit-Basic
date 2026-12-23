@@ -1,0 +1,33 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm')
+const crypto=require('node:crypto').webcrypto
+const script=['engine','art','review','platform','suite','app'].map(name=>{
+ let js=fs.readFileSync('dist/'+name+'.js','utf8')
+ if(name==='app')js=js.replace('\nrender()\nfunction recoveryNote','\nfunction recoveryNote')
+ return js
+}).join('\n')
+const dom={},get=id=>dom[id]??={addEventListener(){}}
+const api=vm.runInNewContext(script+'\n;({defaults,preset,build,validate,parseRsc,restore,clean,device,labPackage,show:x=>{s=x;let html;modal=(t,v)=>html=v;result(true);return html}})',
+ {crypto,TextEncoder,structuredClone,btoa,atob,document:{querySelectorAll:()=>[],addEventListener(){},getElementById:get}})
+const ax=api.defaults('hAP ax²','7.8')
+Object.assign(ax,{wifi:true,wifiPass:'mock-fixture',weekly:true})
+const code=api.build(ax)
+assert.match(code,/\/interface wifiwave2 configuration add/)
+assert.match(code,/\/interface wifiwave2 enable \[find name=wifi2\]/)
+assert.doesNotMatch(code,/device-mode get scheduler|\/interface wifi |default-route-tables=|dry-run/)
+assert.match(code,/start-date=jan\/07\/2024/)
+assert.equal(api.parseRsc(code,ax.model).state.ros,'7.8')
+assert.equal(api.restore({format:'routerkit-3',project:api.clean(ax)}).ros,'7.8')
+assert.throws(()=>api.build({...ax,bth:true}))
+assert.throws(()=>api.labPackage(ax))
+const html=api.show(ax)
+assert.match(html,/Không hỗ trợ dry-run/i)
+assert.doesNotMatch(html,/verbose=yes dry-run/)
+assert.match(html,/MikroTik-ax2-ros78.rsc/)
+dom.importAck.checked=true;dom.importAck.onchange()
+assert.equal(dom.importLive.textContent,'/import file-name="MikroTik-ax2-ros78.rsc" verbose=yes')
+assert.match(api.show({...ax,ros:'7'}),/verbose=yes dry-run/)
+const dual=api.preset('7.8')
+Object.assign(dual.wans[0],{user:'fixture',password:'fixture'})
+assert.match(api.build(dual),/RK-DHCP-2/)
+assert.doesNotMatch(api.build(dual),/default-route-tables=/)
+console.log('PASS RouterOS 7.8 export and compatibility')

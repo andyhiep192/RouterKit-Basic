@@ -113,6 +113,7 @@ function updateSim(){
  $('simResult').innerHTML=links.some(Boolean)?'<div class="ratios">'+split.map((r,i)=>'<div><b>WAN '+(i+1)+'</b><progress max="100" value="'+r+'"></progress><strong>'+Number(r.toFixed(1))+'%</strong>'+desc(!links[i]?'Mất kết nối':r?'Đang nhận kết nối':'Dự phòng')+'</div>').join('')+'</div>':'<div class="notice error">Không còn WAN khả dụng.</div>'
 }
 function labPage(){
+ if(is78(s))return section('pulse','RouterOS 7.8',desc('Lab dry-run không hỗ trợ 7.8. Kiểm tra trên thiết bị dự phòng cùng phiên bản.'))
  if(is6(s))return section('pulse','Thử mất kết nối WAN',desc('Mô phỏng tỷ lệ kết nối của hồ sơ RouterOS 6.49.x, không phải kiểm tra trực tiếp router.'),suiteBtn('simulation','Mở mô phỏng','pulse','btn primary'))+section('code','Kiểm tra CHR 6.49.x',desc('Gói CHR tự động của RouterKit sử dụng dry-run v7. Với v6, chỉ thử trên CHR 6.49.x sạch hoặc thiết bị dự phòng, ngắt WAN, sao lưu và kiểm tra từng bước. Chưa nghiệm thu tự động.'));
  const pkg=state3.lab,r=state3.report
  return section('pulse','Thử mất kết nối WAN',desc('Chế độ hiện tại · '+esc(modes[s.mode]))+'<div class="tools">'+btn('go:1','Chỉnh WAN','globe')+suiteBtn('simulation','Mở mô phỏng','pulse','btn primary')+'</div>')+

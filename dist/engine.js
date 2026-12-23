@@ -10,8 +10,9 @@ const devices={
  CCR2004:{name:'CCR2004-1G-12S+2XS',eth:1,sfp:[...Array.from({length:12},(_,i)=>'sfp-sfpplus'+(i+1)),'sfp28-1','sfp28-2']}
 }
 // Explicit generation targets. RouterOS 6.49.x is the legacy IPv4 profile.
-const rosVersions={'7':'RouterOS 7.20+','6':'RouterOS 6.49.x'}
+const rosVersions={'7.8':'RouterOS 7.8.x · wifiwave2','7':'RouterOS 7.20+','6':'RouterOS 6.49.x'}
 const ros6Models=['RB760iGS','RB750Gr3','RB3011','RB4011','CCR2004']
+const is78=s=>s.ros==='7.8'
 const is6=s=>s.ros==='6'
 const supportedModel=(model,ros)=>Object.hasOwn(devices,model)&&Object.hasOwn(rosVersions,ros)&&(ros!=='6'||ros6Models.includes(model))
 const modelList=ros=>Object.entries(devices).filter(([k])=>supportedModel(k,ros))
@@ -135,6 +136,10 @@ function validate(s){
  return {errors,warnings}
 }
 function legacyChecks(s,err,warn){
+ if(is78(s)){
+  if(s.bth)err(6,'RouterOS 7.8 chưa có Back To Home. Tắt tính năng này hoặc chọn đúng bản mới hơn.')
+  warn(0,'RouterOS 7.8 không hỗ trợ dry-run. Khi dùng Wi-Fi AX cần gói wifiwave2, kiểm tra tên wifi1 và wifi2.')
+ }
  if(!is6(s))return
  if(s.ntp&&(!list(s.ntp).length||list(s.ntp).length>2||list(s.ntp).some(x=>!ip(x))))err(0,'RouterOS 6: NTP chỉ nhận tối đa hai địa chỉ IPv4, hoặc để trống.')
  if(!s.ipv6Reviewed)err(4,'RouterOS 6: xác nhận đã kiểm tra/gia cố IPv6 hoặc tắt gói IPv6 trước khi nhập cấu hình IPv4.')
@@ -154,7 +159,7 @@ function legacyChecks(s,err,warn){
 function build(s){
  const {errors}=validate(s)
  if(errors.length)throw Error(errors[0].msg)
- const out=[],add=(...lines)=>out.push(...lines),head=t=>add('','# '+t)
+ const out=[],add=(...lines)=>out.push(...lines.map(line=>is78(s)?line.replace(/^\/interface wifi /,'/interface wifiwave2 '):line)),head=t=>add('','# '+t)
  const ps=names(s.model),ports=t=>ps.filter(p=>active(s,p)===t),lan=subnet(s.lan.ip),nets=[s.lan,...s.vlans],iface=i=>i?'vlan'+nets[i].id:'bridge-lan',multi=s.wans.length>1
  const paths=s.wans.map((w,i)=>w.type==='lte'?'lte1':w.type==='pppoe'?'pppoe'+(i+1):w.tag?'isp'+(i+1):w.port)
  add('# RouterKit | MikroTik '+devices[s.model].name+' | '+rosVersions[s.ros],'# Clean configuration only. Test in a lab before import. Disconnect WAN first.','# Do not share this file. It can contain credentials.')
@@ -263,6 +268,12 @@ function build(s){
   const dist=j=>!j?(s.mode==='ecmp'?1:i+1):j===i+1?1:i+2
   if(is6(s))legacyWan(w,i,base,paths[i],tables,dist,add)
   else if(multi&&s.health)recursiveWan(s,w,i,paths[i],tables,dist,add)
+  else if(is78(s)&&multi&&w.type==='dhcp'){
+   const tag='RK-DHCP-'+(i+1)
+   const routes=tables.map((t,j)=>'/ip route add dst-address=0.0.0.0/0 gateway=$rkGw routing-table='+t+' check-gateway=ping distance='+dist(j)+' comment='+tag)
+   const script='/ip route remove [find where comment="'+tag+'"]; :if ($bound=1) do={ :local rkGw ($"gateway-address" . "%'+base+'"); '+routes.join('; ')+' }'
+   add('/ip dhcp-client add interface='+base+' use-peer-dns=no add-default-route=no script='+q(script)+' disabled=yes')
+  }
   else if(w.type==='dhcp')add('/ip dhcp-client add interface='+base+' use-peer-dns=no add-default-route=yes '+(multi?'default-route-tables='+tables.map((t,j)=>t+':'+dist(j)).join(',')+' check-gateway=ping':'default-route-distance=1')+' disabled=yes')
   else{
    if(w.type==='static')add('/ip address add address='+w.ip+' interface='+base)
@@ -310,7 +321,7 @@ function build(s){
   for(const name of list(s.bthUsers))add('/ip cloud back-to-home-users add name='+q(name)+' allow-lan=yes')
  }
  if(s.upnp){add('/ip upnp interfaces add interface=bridge-lan type=internal','/ip upnp interfaces add interface='+paths[0]+' type=external','/ip upnp set enabled=yes allow-disable-external-interface=no')}
- if(s.weekly)add('/system scheduler add name=rk-weekly interval=7d start-date=2024-01-07 start-time=03:00:00 on-event='+q('/system backup save name=rk-weekly encryption=aes-sha256 password='+rkKey))
+ if(s.weekly)add('/system scheduler add name=rk-weekly interval=7d start-date='+(is78(s)?'jan/07/2024':'2024-01-07')+' start-time=03:00:00 on-event='+q('/system backup save name=rk-weekly encryption=aes-sha256 password='+rkKey))
  if(s.syslog)add('/system logging action add name=rklog target=remote remote='+s.syslog,'/system logging add topics=warning action=rklog','/system logging add topics=error action=rklog')
  operationCommands(s,add,lan)
  if(s.backup&&+s.rollback)add('# Only after verification, manually run the next line without the leading #','# '+confirmCommand)
@@ -355,7 +366,7 @@ function restore(data){
 function parseRsc(text,model,ros='7'){
  const hint=text.match(/^#\s*model\s*=\s*([^\s]+)/mi)?.[1]
  const detected=Object.keys(devices).find(k=>hint&&(devices[k].name.includes(hint)||hint.startsWith(k))||text.startsWith('# RouterKit | MikroTik '+devices[k].name+' |'))
- const version=text.match(/^#.*?\bRouterOS\s+([67])(?:\.|\b)/mi)?.[1]||ros
+ const version=/^#.*?\bRouterOS\s+7\.8(?:\.|\b)/mi.test(text)?'7.8':text.match(/^#.*?\bRouterOS\s+([67])(?:\.|\b)/mi)?.[1]||ros
  if(detected&&!supportedModel(detected,version))throw Error('Model trong file không tương thích phiên bản RouterOS đã nhận diện.')
  const chosen=detected||(supportedModel(model,version)?model:version==='6'?'RB760iGS':'RB5009')
  const s=defaults(chosen,version),ps=names(s.model),found=new Set(),ws=[],ips=[],bridges=[],pools=Object.create(null),servers=[],items=[]
@@ -421,7 +432,7 @@ function protection(s){
   '  /export file=$rkFile'
  ]
  if(+s.rollback)job.push(
-  '  :if ([/system device-mode get scheduler] != true) do={ :error "Scheduler unavailable. Stop." }',
+  ...(is78(s)?[]:['  :if ([/system device-mode get scheduler] != true) do={ :error "Scheduler unavailable. Stop." }']),
   '  /system scheduler add name="rk-restore" interval=30s start-time=startup policy=read,write,policy,test,password,sensitive,reboot,ftp on-event={',
   '    :local rkId [/system scheduler find where name="rk-restore"]',
   '    :if ([:len $rkId] = 1) do={',
